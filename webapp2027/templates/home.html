@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Variant query{% endblock %}
+{% block main %}
+<div class="grid grid-4" style="margin-bottom:20px">
+  <div class="stat patho"><div class="v">{{ "{:,}".format(meta.n_pathogenic|int) }}</div><div class="k">pathogenic TM variants</div></div>
+  <div class="stat benign"><div class="v">{{ "{:,}".format(meta.n_nonpathogenic|int) }}</div><div class="k">non-pathogenic TM variants</div></div>
+  <div class="stat"><div class="v">{{ "{:,}".format(meta.n_proteins_db|int) }}</div><div class="k">proteins with labelled variants</div></div>
+  <div class="stat"><div class="v">{{ "{:,}".format(meta.n_tm_proteins|int) }}</div><div class="k">human proteins with TM helices</div></div>
+</div>
+
+<div class="card">
+  <h2>Missense variant in a transmembrane helix</h2>
+  <p class="lead">Enter a protein, the residue position (UniProt canonical isoform) and the amino-acid change. TMSNP checks that the position lies in a helical TM segment, reports whether the variant is already labelled in the database, its TMSNP score and its Pfam conservation features.</p>
+  {% include "_query_form.html" %}
+</div>
+
+<div class="grid grid-2" style="margin-top:20px">
+  <div class="card">
+    <h2>Variants of a protein</h2>
+    <p class="lead">TM topology and all labelled variants of a protein (UniProt, ClinVar, gnomAD).</p>
+    <form action="{{ url_for('protein_search') }}" method="get" autocomplete="off">
+      <div class="field ac">
+        <label for="pq">Protein <span class="hint">accession, entry name or gene</span></label>
+        <input type="text" id="pq" name="q" placeholder="e.g. FZD4, Q9ULV1, CFTR_HUMAN" data-suggest required>
+      </div>
+      <button class="btn" type="submit">Show protein →</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Browse the database</h2>
+    <p class="lead">Search and filter all {{ "{:,}".format(meta.n_variants|int) }} labelled TM missense variants, or download them.</p>
+    <div class="actions">
+      <a class="btn" href="{{ url_for('database') }}">Open database →</a>
+      <a class="btn secondary" href="{{ url_for('downloads') }}">Downloads</a>
+    </div>
+    <p class="small muted" style="margin-top:16px">Sources: {{ meta.uniprot }}; {{ meta.clinvar }}; {{ meta.gnomad }}; {{ meta.pfam }}.</p>
+  </div>
+</div>
+{% endblock %}

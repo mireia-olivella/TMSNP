@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Not found{% endblock %}
+{% block main %}
+<div class="card">
+  <h2>Not found</h2>
+  {% if text %}
+  <p class="lead">“{{ text }}” is not a reviewed human protein with helical TM segments (UniProtKB/Swiss-Prot {{ meta.uniprot.split()[-1] }}).</p>
+  {% if sugg %}<p>Did you mean:</p><ul>{% for s in sugg %}<li><a href="{{ url_for('protein', acc=s.acc) }}">{{ s.gene }}</a> · {{ s.entry_name }} · {{ s.acc }}{% if not s.in_db %} <span class="muted small">(no labelled variants)</span>{% endif %}</li>{% endfor %}</ul>{% endif %}
+  {% else %}<p class="lead">The page does not exist.</p>{% endif %}
+  <a class="btn secondary" href="{{ url_for('home') }}">← Back</a>
+</div>
+{% endblock %}

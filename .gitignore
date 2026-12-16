@@ -1,0 +1,17 @@
+# data, models and databases are never versioned
+data/
+*.sqlite
+*.joblib
+*.zip
+*.tsv
+*.tsv.gz
+# secrets and local configuration
+.env
+*.pem
+*.key
+# python / macOS
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store

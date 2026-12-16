@@ -1,0 +1,26 @@
+<form action="{{ url_for('predict') }}" method="get" autocomplete="off">
+  <div class="row">
+    <div class="field ac">
+      <label for="protein">Protein <span class="hint">accession, entry name or gene</span></label>
+      <input type="text" id="protein" name="protein" value="{{ form.protein if form else '' }}" placeholder="e.g. RHO, P08100, OPSD_HUMAN" data-suggest required>
+    </div>
+    <div class="field">
+      <label for="pos">Position</label>
+      <input type="number" id="pos" name="pos" min="1" value="{{ form.pos if form else '' }}" placeholder="e.g. 58" required>
+    </div>
+    <div class="field">
+      <label for="ref">Reference</label>
+      <input type="text" id="ref" name="ref" maxlength="3" value="{{ form.ref if form else '' }}" placeholder="T / Thr" required>
+    </div>
+    <div class="field">
+      <label for="mut">Mutated</label>
+      <input type="text" id="mut" name="mut" maxlength="3" value="{{ form.mut if form else '' }}" placeholder="R / Arg" required>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="btn" type="submit">Analyse variant →</button>
+    {% if examples %}<span class="examples">Try:
+      {% for e in examples %}<a href="{{ url_for('predict', protein=e.gene, pos=e.snp_pos, ref=e.aa_ref, mut=e.aa_mut) }}">{{ e.gene }} {{ e.aa_ref }}{{ e.snp_pos }}{{ e.aa_mut }}</a>{% endfor %}
+    </span>{% endif %}
+  </div>
+</form>

@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% from "_variant_cells.html" import badge, evidence, idlink %}
+{% block title %}{{ p.gene }} {{ ref }}{{ pos }}{{ mut }}{% endblock %}
+{% block main %}
+<div class="card">
+  <div class="title-row">
+    <div>
+      <h2>{{ p.gene or p.entry_name }} <span class="mono">p.{{ ONE2THREE[ref] }}{{ pos }}{{ ONE2THREE[mut] }}</span></h2>
+      <div class="sub"><a href="{{ url_for('protein', acc=p.acc) }}">{{ p.entry_name }}</a> · <a href="https://www.uniprot.org/uniprotkb/{{ p.acc }}/entry" target="_blank">{{ p.acc }}</a> · TM{{ ctx.segment }} ({{ ctx.start }}–{{ ctx.end }}), residue {{ ctx.offset }} of {{ ctx.length }}</div>
+    </div>
+    <a class="btn secondary small" href="{{ url_for('home') }}">New query</a>
+  </div>
+  <div class="seq" style="margin-top:14px">
+    <span class="muted small" style="letter-spacing:0">{{ window_start }}</span>
+    {%- for c in window -%}{% set rpos = window_start + loop.index0 %}<span class="{{ 'hit' if rpos == pos else ('tmres' if ctx.start <= rpos <= ctx.end) }}" title="{{ c }}{{ rpos }}">{{ c }}</span>{%- endfor -%}
+    <span class="muted small" style="letter-spacing:0">{{ window_start + window|length - 1 }}</span>
+  </div>
+  <svg class="topo" id="topo" viewBox="0 0 1000 70" role="img" aria-label="Position of the variant"></svg>
+</div>
+
+<div class="grid {{ 'grid-db' if known else 'grid-2' }}" style="margin-top:20px">
+  <div class="card card-db">
+    <h2>TMSNP database</h2>
+    {% if known %}
+      {% for v in known %}
+        <div class="verdict verdict-lg" style="margin:12px 0 8px">{{ badge(v) }} <span class="badge b-src">{{ v.source_name }}</span></div>
+        <p class="small" style="margin:4px 0">{{ evidence(v) }}</p>
+        <p class="small muted" style="margin:4px 0">{{ idlink(v) }}{% if v.snp_rs %} · {{ v.snp_rs }}{% endif %}{% if v.gnomad_freq and v.source != 'gnomad' %} · gnomAD AF {{ v.gnomad_freq|sci }}{% endif %}</p>
+      {% endfor %}
+      <p class="small muted">Curated label used for training (priority and conflict rules: see <a href="{{ url_for('about') }}#labels">How it works</a>).</p>
+    {% else %}
+      <p class="big" style="margin:12px 0 6px;font-weight:700">Not in the database</p>
+      <p class="small muted">No UniProt or ClinVar (≥1 star) pathogenicity label and not observed in gnomAD v4.1 with the database filters.</p>
+    {% endif %}
+  </div>
+
+  {% if tm %}
+  <div class="card{{ ' card-compact' if known }}">
+    <h2>TMSNP score</h2>
+    <div class="verdict{{ ' verdict-sm' if known }}" style="margin-top:10px"><span class="big">{{ '%.3f' % tm.score }}</span><span class="badge {{ 'b-1' if tm.label == 'Pathogenic' else 'b-0' }}">{{ tm.label }}</span></div>
+    <div class="gauge" style="background: linear-gradient(90deg, #3b82f6 0%, #3b82f6 {{ tm.threshold * 100 }}%, #ef4444 {{ tm.threshold * 100 }}%, #ef4444 100%)"><div class="needle" style="left: {{ tm.score * 100 }}%"></div></div>
+    <div class="gauge-scale"><span>0</span><span>threshold {{ '%.2f' % tm.threshold }}</span><span>1</span></div>
+    <p class="small muted">
+      {% if tm.oof %}Variant used for training: cross-validated score (model trained without this protein).{% elif tm.in_sample %}<b>Variant used for training without a cross-validated score</b> (outside the evaluation set): score from the final model, which saw this variant; optimistic.{% else %}Retrained model ({{ tm.card.model }}, {{ tm.card.feature_set }} features).{% endif %}
+      {% if not tm.has_pfam %} No Pfam features for this position: lower reliability.{% endif %}
+      {% if tm.card.oof_protein_split %}Cross-validated by protein: ROC AUC {{ '%.2f' % tm.card.oof_protein_split.roc_auc }}, sensitivity {{ '%.2f' % tm.card.oof_protein_split.sensitivity }}, specificity {{ '%.2f' % tm.card.oof_protein_split.specificity }}.{% endif %}
+    </p>
+  </div>
+  {% else %}
+  <div class="card pending">
+    <h2>TMSNP score</h2>
+    <p class="big" style="margin:12px 0 6px;font-weight:700;color:var(--muted)">Model pending</p>
+    <p class="small muted">No retrained model found (run pipeline2027/train_model.py, then build_db.py).</p>
+  </div>
+  {% endif %}
+</div>
+
+{% if context %}
+<div class="card">
+  <h2>Structural and evolutionary context</h2>
+  <p class="lead">Features of the retrained model: membrane topology (UniProt), AlphaFold model, orthologues (Ensembl Compara) and annotated functional sites.</p>
+  <div class="grid grid-4">
+    <div class="stat"><div class="k">Side of the membrane</div>
+      {% if context.topo_known and context.rel_cyto is not none %}<div class="v" style="font-size:1.1rem">{{ 'cytoplasmic half' if context.rel_cyto < 0.5 else 'non-cytoplasmic half' }}</div><div class="k">{{ context.dist_cyto|int }} residues from the cytoplasmic end</div>{% else %}<div class="v" style="font-size:1.1rem">unknown</div><div class="k">no TOPO_DOM annotation</div>{% endif %}</div>
+    <div class="stat"><div class="k">Depth in the membrane (AlphaFold)</div>
+      {% if context.abs_z is not none %}<div class="v" style="font-size:1.1rem">{{ '%.1f' % context.abs_z }} Å</div><div class="k">from the estimated mid-plane</div>{% else %}<div class="v" style="font-size:1.1rem">–</div><div class="k">no usable model</div>{% endif %}</div>
+    <div class="stat"><div class="k">Exposure (AlphaFold, no lipids)</div>
+      {% if context.rsa is not none %}<div class="v" style="font-size:1.1rem">{{ 'lipid-facing / exposed' if context.rsa > 0.25 else 'buried / helix packing' }}</div><div class="k">RSA {{ '%.2f' % context.rsa }} · {{ context.tm_contacts|int }} contacts with other TM helices · pLDDT {{ '%.0f' % context.plddt }}</div>{% else %}<div class="v" style="font-size:1.1rem">–</div><div class="k">no usable model</div>{% endif %}</div>
+    <div class="stat"><div class="k">Orthologues</div>
+      {% if context.o_n %}<div class="v" style="font-size:1.1rem">{{ ref }} in {{ '%.0f' % (context.o_ref * 100) }}%</div><div class="k">{{ mut }} in {{ '%.1f' % (context.o_mut * 100) }}% of {{ context.o_n|int }} species{% if context.m_n %} · mammals: {{ mut }} {{ 'seen' if context.m_mut else 'never seen' }} ({{ context.m_n|int }}){% endif %}</div>{% else %}<div class="v" style="font-size:1.1rem">–</div><div class="k">not available</div>{% endif %}</div>
+  </div>
+  {% if context.o_profile %}<div style="margin-top:16px"><span class="small muted">Orthologue residues at this position (≥2%):</span>
+    <div class="profile" style="margin:6px 0 18px">{% for a, x in context.o_profile %}<div class="{{ 'ref' if a == ref else ('mut' if a == mut) }}" style="height:{{ [x * 46, 2]|max }}px" title="{{ a }} {{ '%.1f' % (x * 100) }}%"><span>{{ a }}</span></div>{% endfor %}</div></div>{% endif %}
+  <p class="small muted" style="margin-bottom:0">Nearest annotated functional site (active/binding/site): {{ context.act_seqdist|int if context.act_seqdist is not none and context.act_seqdist < 50 else '>50' }} residues{% if context.act_dist3d is not none and context.act_dist3d < 30 %}, {{ '%.1f' % context.act_dist3d }} Å in 3D{% endif %}.</p>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>Pfam conservation features</h2>
+  <p class="lead">Computed on the Pfam 39 full alignment column of the residue, as in the original TMSNP. PHAT substitution score {{ ref }}→{{ mut }}: <b>{{ phat }}</b> (Ng et al. 2000; transmembrane-specific matrix).</p>
+  {% if pfam %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Family</th><th>Column</th><th class="num">Residues</th><th>Entropy (H<sub>bg</sub> − H<sub>col</sub>)</th><th>Freq. {{ ref }} (ref)</th><th>Freq. {{ mut }} (mut)</th><th>Column profile (≥2%)</th></tr></thead>
+      <tbody>
+      {% for f in pfam %}
+        <tr>
+          <td><a href="https://www.ebi.ac.uk/interpro/entry/pfam/{{ f.pfam }}/" target="_blank">{{ f.pfam }}</a>{% if f['copy'] %} <span class="muted small">copy {{ f['copy'] + 1 }}</span>{% endif %}</td>
+          <td class="num">{{ f.aln_col + 1 }}</td>
+          <td class="num">{{ "{:,}".format(f.n) }}</td>
+          <td class="num">{{ '%.3f' % f.entropy }}</td>
+          <td><div style="display:flex;gap:8px;align-items:center"><div class="bar"><span style="width:{{ f.freq_ref * 100 }}%"></span></div>{{ '%.3f' % f.freq_ref }}</div></td>
+          <td><div style="display:flex;gap:8px;align-items:center"><div class="bar"><span style="width:{{ f.freq_mut * 100 }}%;background:var(--patho)"></span></div>{{ '%.3f' % f.freq_mut }}</div></td>
+          <td><div class="profile" style="margin-bottom:16px">{% for a, x in f.profile %}<div class="{{ 'ref' if a == ref else ('mut' if a == mut) }}" style="height:{{ [x * 46, 2]|max }}px" title="{{ a }} {{ '%.1f' % (x * 100) }}%"><span>{{ a }}</span></div>{% endfor %}</div></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted">Entropy as in the original: background entropy of the residue composition of all human helical TM segments minus the column entropy (nats); higher = more conserved.</p>
+  {% elif p.in_db %}
+    <div class="alert warn">Position {{ pos }} is not covered by a Pfam domain with an available full alignment.{% if domains %} TM positions of {{ p.gene }} covered: {% for d in domains %}<a href="https://www.ebi.ac.uk/interpro/entry/pfam/{{ d.pfam }}/" target="_blank">{{ d.pfam }}</a> ({{ d.lo }}–{{ d.hi }}){{ ", " if not loop.last }}{% endfor %}.{% else %} No Pfam full alignment covers its TM segments (InterPro serves none for some large families, e.g. MFS_1).{% endif %}</div>
+  {% else %}
+    <div class="alert info">Pfam features are precomputed only for the {{ meta.n_proteins_db }} proteins with labelled variants in this prototype.</div>
+  {% endif %}
+</div>
+
+{% if same_pos %}
+<div class="card">
+  <h2>Other variants at position {{ pos }}</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Change</th><th>Label</th><th>Source</th><th>Identifier</th><th>Evidence</th></tr></thead>
+      <tbody>
+      {% for v in same_pos %}
+        <tr>
+          <td class="mono"><a href="{{ url_for('predict', protein=p.acc, pos=pos, ref=v.aa_ref, mut=v.aa_mut) }}">{{ v.aa_ref }}{{ pos }}{{ v.aa_mut }}</a></td>
+          <td>{{ badge(v) }}</td><td><span class="badge b-src">{{ v.source_name }}</span></td>
+          <td class="small">{{ idlink(v) }}</td><td class="wrap small"><div class="clamp" title="{{ v.note or v.review or '' }}">{{ evidence(v) }}</div></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>drawTopology(document.getElementById('topo'), {{ p.length }}, {{ tms|tojson }}, [{snp_pos: {{ pos }}, pathogenic: -1, aa_ref: "{{ ref }}", aa_mut: "{{ mut }}"}], null, true);</script>
+{% endblock %}

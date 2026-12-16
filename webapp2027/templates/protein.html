@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "_variant_cells.html" import badge, evidence, idlink %}
+{% block title %}{{ p.gene or p.entry_name }}{% endblock %}
+{% block main %}
+<div class="card">
+  <div class="title-row">
+    <div>
+      <h2>{{ p.gene or p.entry_name }} <span class="sub">· {{ p.entry_name }}</span></h2>
+      <div class="sub"><a href="https://www.uniprot.org/uniprotkb/{{ p.acc }}/entry" target="_blank">{{ p.acc }}</a> · {{ p.length }} residues · {{ tms|length }} helical TM segment{{ 's' if tms|length != 1 }}</div>
+    </div>
+    <div class="actions">
+      <span class="badge b-1">{{ counts.patho }} pathogenic</span>
+      <span class="badge b-0">{{ counts.nonpatho }} non-pathogenic</span>
+    </div>
+  </div>
+  <svg class="topo" id="topo" viewBox="0 0 1000 150" role="img" aria-label="TM topology and variants"></svg>
+  <div class="legend"><span><i style="background:var(--brand-2)"></i>TM helix</span><span><i style="background:var(--patho)"></i>pathogenic (above)</span><span><i style="background:var(--lpatho)"></i>likely pathogenic</span><span><i style="background:var(--benign)"></i>non-pathogenic (below)</span><span>Click a variant to analyse it.</span></div>
+</div>
+
+<div class="card">
+  <h2>Labelled TM variants</h2>
+  {% if not vs %}
+    <div class="alert info" style="margin-top:12px">No labelled variants for this protein. TM residues can still be queried in the <a href="{{ url_for('home') }}">variant query</a> (TM and reference checks only; Pfam and AlphaMissense values are precomputed for the {{ meta.n_proteins_db }} database proteins in this prototype).</div>
+  {% else %}
+  <div class="toolbar">
+    <input type="search" id="vfilter" placeholder="Filter (position, residue, rs, disease…)">
+    <div class="chips" id="vchips">
+      <button class="chip on" data-cls="">All</button><button class="chip" data-cls="1">Pathogenic</button><button class="chip" data-cls="0">Non-pathogenic</button>
+    </div>
+  </div>
+  <div class="table-wrap" style="max-height:560px">
+    <table id="vtable">
+      <thead><tr><th class="sort" data-k="num">Position</th><th>Change</th><th class="sort">TM</th><th class="sort">Label</th><th class="sort">Source</th><th>Identifier</th><th>Evidence</th><th class="sort" data-k="num">AlphaMissense</th><th></th></tr></thead>
+      <tbody>
+      {% for v in vs %}
+        <tr data-cls="{{ v.pathogenic_bin }}">
+          <td class="num">{{ v.snp_pos }}</td>
+          <td class="mono">{{ v.aa_ref }}{{ v.snp_pos }}{{ v.aa_mut }}</td>
+          <td>{% for t in tms %}{% if t.tm_start <= v.snp_pos <= t.tm_final %}TM{{ loop.index }}{% endif %}{% endfor %}</td>
+          <td data-v="{{ v.pathogenic }}">{{ badge(v) }}</td>
+          <td><span class="badge b-src">{{ v.source_name }}</span></td>
+          <td class="small">{{ idlink(v) }}{% if v.snp_rs and v.snp_rs == v.snp_rs %} · <a href="https://www.ncbi.nlm.nih.gov/snp/{{ v.snp_rs }}" target="_blank">{{ v.snp_rs }}</a>{% endif %}</td>
+          <td class="wrap small"><div class="clamp" title="{{ v.note or v.review or '' }}">{{ evidence(v) }}</div></td>
+          <td class="num" data-v="{{ v.am if v.am is not none else -1 }}">{% if v.am is not none %}<span class="badge am-{{ v.am_class }}">{{ '%.3f' % v.am }}</span>{% else %}–{% endif %}</td>
+          <td><a class="btn secondary small" href="{{ url_for('predict', protein=p.acc, pos=v.snp_pos, ref=v.aa_ref, mut=v.aa_mut) }}">Analyse</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted" id="vcount"></p>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  drawTopology(document.getElementById('topo'), {{ p.length }}, {{ tms|tojson }}, {{ vs|tojson }},
+    v => location.href = "{{ url_for('predict') }}?protein={{ p.acc }}&pos=" + v.snp_pos + "&ref=" + v.aa_ref + "&mut=" + v.aa_mut);
+  initLocalTable('vtable', 'vfilter', 'vchips', 'vcount');
+</script>
+{% endblock %}

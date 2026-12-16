@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}TMSNP{% endblock %} · RareVariants</title>
+  <link rel="icon" href="{{ url_for('static', filename='logo.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body data-suggest-url="{{ url_for('api_suggest') }}">
+<aside class="sidebar">
+  <a class="brand" href="https://rarevariants.org/" title="RareVariants">
+    <img src="{{ url_for('static', filename='logo.svg') }}" width="34" height="34" alt=""><span>RareVariants</span>
+  </a>
+  <div class="suite-label">Tools</div>
+  <nav>
+    <ul>
+      <li><a href="https://rarevariants.org/" title="Home"><span class="ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span><span class="label">Home</span></a></li>
+      <li><a href="https://rarevariants.org/HomolVar/" title="HomolVar"><span class="ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 3c0 6 10 6 10 12s-10 6-10 6M17 3c0 6-10 6-10 12M8 7h8M8 17h8"/></svg></span><span class="label">HomolVar</span></a></li>
+      <li><a href="https://rarevariants.org/TruncPred" title="TruncPred"><span class="ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.5L20 18M8.5 16.5L20 6"/></svg></span><span class="label">TruncPred</span></a></li>
+      <li><a href="https://rarevariants.org/grindb" title="GRINdb"><span class="ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span class="label">GRINdb</span></a></li>
+      <li><a href="{{ url_for('home') }}" class="active" title="TMSNP"><span class="ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 8h20M2 16h20"/><path d="M8 4c-2 2.5 2 5.5 0 8s2 5.5 0 8M16 4c-2 2.5 2 5.5 0 8s2 5.5 0 8"/></svg></span><span class="label">TMSNP</span></a></li>
+      <li><a href="https://rarevariants.org/glusyndb" title="Glutamatergic synapse"><span class="ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M7.3 11l9.4-4M7.3 13l9.4 4"/></svg></span><span class="label">GluSynDB</span></a></li>
+    </ul>
+  </nav>
+  <div class="sidebar-foot">Prototype · data build {{ meta.build }}</div>
+</aside>
+
+<div class="page">
+  <header class="hero">
+    <div class="hero-inner">
+      <h1><a href="{{ url_for('home') }}">TMSNP</a><span class="version">2027 · prototype</span></h1>
+      <p class="tag">Pathogenicity of missense variants in the transmembrane helices of human membrane proteins</p>
+    </div>
+  </header>
+  {% set ep = request.endpoint %}
+  <nav class="subnav">
+    <ul>
+      <li><a href="{{ url_for('home') }}" class="{{ 'active' if ep in ('home', 'predict') }}">Variant query</a></li>
+      <li><a href="{{ url_for('database') }}" class="{{ 'active' if ep in ('database', 'protein', 'protein_search') }}">Database</a></li>
+      <li><a href="{{ url_for('downloads') }}" class="{{ 'active' if ep == 'downloads' }}">Downloads</a></li>
+      <li><a href="{{ url_for('about') }}" class="{{ 'active' if ep == 'about' }}">How it works</a></li>
+    </ul>
+  </nav>
+  <main>{% block main %}{% endblock %}</main>
+  <footer>
+    <div class="inner">
+      <div>TMSNP · RareVariants</div>
+      <div>Original server: <a href="https://pubmed.ncbi.nlm.nih.gov/33655207/">NAR Genom Bioinform 2021;3(1):lqab008</a></div>
+    </div>
+  </footer>
+</div>
+<div class="tip" id="tip"></div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

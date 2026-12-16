@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Database{% endblock %}
+{% block main %}
+<div class="card">
+  <h2>TMSNP database</h2>
+  <p class="lead">{{ "{:,}".format(meta.n_variants|int) }} missense variants in helical TM segments of {{ meta.n_proteins_db }} proteins, labelled from UniProt, ClinVar (≥1 star) and gnomAD v4.1. Search by gene, accession, entry name, rs or variant identifier.</p>
+  <div class="toolbar">
+    <input type="search" id="dq" placeholder="Search (e.g. RHO, P08100, rs104893775)">
+    <div class="chips" id="dcls"><button class="chip on" data-v="">All</button><button class="chip" data-v="1">Pathogenic</button><button class="chip" data-v="0">Non-pathogenic</button></div>
+    <select id="dsrc"><option value="">All sources</option><option value="uniprot">UniProt</option><option value="clinvar">ClinVar</option><option value="gnomad">gnomAD</option></select>
+    <select id="dlen"><option>25</option><option>50</option><option>100</option></select>
+  </div>
+  <div class="table-wrap">
+    <table id="dtable">
+      <thead><tr>
+        <th class="sort" data-s="gene">Gene</th><th class="sort" data-s="acc">Accession</th><th class="sort" data-s="snp_pos">Position</th>
+        <th class="sort" data-s="aa_ref">Ref</th><th class="sort" data-s="aa_mut">Mut</th><th class="sort" data-s="pathogenic">Label</th>
+        <th class="sort" data-s="source">Source</th><th>Identifier</th><th class="sort" data-s="gnomad_freq">gnomAD AF</th><th class="sort" data-s="am">AlphaMissense</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <div class="pager"><span id="dinfo"></span><button class="btn secondary small" id="dprev">← Prev</button><button class="btn secondary small" id="dnext">Next →</button></div>
+</div>
+{% endblock %}
+{% block scripts %}<script>initServerTable("{{ url_for('api_variants') }}", "{{ url_for('predict') }}", "{{ url_for('protein', acc='ACC') }}");</script>{% endblock %}

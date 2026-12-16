@@ -1,0 +1,12 @@
+{% macro badge(v) %}<span class="badge b-{{ v.pathogenic }}">{{ v.label }}</span>{% endmacro %}
+{% macro evidence(v) %}
+  {% if v.source == 'clinvar' %}{{ v.clinsig }}{% if v.stars is not none %} <span class="stars" title="{{ v.review }}">{{ '★' * v.stars }}{{ '☆' * (4 - v.stars) }}</span>{% endif %}
+  {% elif v.source == 'uniprot' %}{{ v.note or '' }}
+  {% elif v.source == 'gnomad' %}AF {{ v.gnomad_freq|sci }}{% endif %}
+{% endmacro %}
+{% macro idlink(v) %}
+  {% if v.source == 'clinvar' and v.variation_id %}<a href="https://www.ncbi.nlm.nih.gov/clinvar/variation/{{ v.variation_id|int }}/" target="_blank">VCV{{ '%09d' % v.variation_id|int }}</a>
+  {% elif v.source == 'uniprot' %}<a href="https://www.uniprot.org/uniprotkb/{{ v.acc }}/entry#disease_variants" target="_blank">{{ v.snp_id }}</a>
+  {% elif v.source == 'gnomad' %}<a href="https://gnomad.broadinstitute.org/variant/{{ v.snp_id[4:] }}?dataset=gnomad_r4" target="_blank">{{ v.snp_id[4:] }}</a>
+  {% else %}{{ v.snp_id }}{% endif %}
+{% endmacro %}

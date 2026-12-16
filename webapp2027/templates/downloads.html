@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Downloads{% endblock %}
+{% block main %}
+{% set desc = {
+ 'tmsnp_variants': 'All labelled TM missense variants: accession, gene, position, residues, label (0 non-pathogenic, 1 pathogenic, 2 likely pathogenic), source, identifiers, gnomAD AF, ClinVar significance/review, UniProt note, AlphaMissense.',
+ 'tmsnp_pfam_features': 'Pfam conservation features per variant and Pfam family copy: alignment column, residues in column, PHAT score, freq_ref, freq_mut, entropy.',
+ 'tmsnp_tm_segments': 'Helical TRANSMEM segments of all reviewed human proteins (UniProt).'} %}
+<div class="card">
+  <h2>Datasets</h2>
+  <p class="lead">Tab-separated, gzipped. Positions refer to the UniProt canonical isoform. Build {{ meta.build }}.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>File</th><th>Content</th><th class="num">Size</th><th></th></tr></thead>
+      <tbody>
+      {% for f in files %}
+        <tr><td class="mono">{{ f }}</td><td class="wrap small">{{ desc.get(f.rsplit('_', 1)[0], '') }}</td><td class="num">{{ '%.1f' % (sizes[f] / 1e6) }} MB</td>
+            <td><a class="btn small" href="{{ url_for('download_file', name=f) }}">Download</a></td></tr>
+      {% else %}<tr><td colspan="4" class="muted">No files built yet (run build_db.py).</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<div class="card">
+  <h2>Code</h2>
+  <p class="lead">Pipeline (UniProt, ClinVar, gnomAD, Pfam features, benchmarks) and this web application.</p>
+  <a class="btn secondary" href="https://github.com/acordomi/TMSNP2027">Project repository</a>
+  <span class="small muted" style="margin-left:10px">Original 2019 code: <a href="https://github.com/adriangarciarecio/TMSNP">adriangarciarecio/TMSNP</a></span>
+</div>
+{% endblock %}

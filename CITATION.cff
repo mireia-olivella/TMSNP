@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "TMSNP: pathogenicity of missense variants in transmembrane helices"
+type: software
+authors:
+  - family-names: "Cordomí"
+    given-names: "Arnau"
+contact:
+  - family-names: "Olivella"
+    given-names: "Mireia"
+url: "https://rarevariants.org/TMSNP/"

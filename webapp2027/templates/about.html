@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}How it works{% endblock %}
+{% block main %}
+<div class="card prose">
+  <h2 style="margin-top:0">How it works</h2>
+  <p>TMSNP collects missense variants located in the helical transmembrane (TM) segments of human membrane proteins, labels them as pathogenic or non-pathogenic from curated sources, and describes each one with conservation features of its Pfam family alignment. The original server (2021) used these features to train a random-forest classifier; this 2027 update rebuilds the database on current data.</p>
+
+  <h2>Data</h2>
+  <ul>
+    <li><b>Proteins and TM segments:</b> {{ meta.uniprot }}, reviewed human entries with a helical <code>TRANSMEM</code> feature ({{ "{:,}".format(meta.n_tm_proteins|int) }} proteins, {{ "{:,}".format(meta.n_tm_segments|int) }} segments). Beta-strand TM segments (beta barrels, pore-forming toxins) are excluded.</li>
+    <li><b>Pathogenic variants:</b> UniProt disease variants (disease acronym or “likely pathogenic”) and {{ meta.clinvar }} Pathogenic/Likely pathogenic with review status ≥1 star.</li>
+    <li><b>Non-pathogenic variants:</b> UniProt benign/polymorphism and {{ meta.gnomad }} missense variants with exome or genome allele frequency &gt; 10<sup>-6</sup> in a dataset that passes QC, in proteins with ≥1 pathogenic TM variant.</li>
+    <li><b>Conservation:</b> {{ meta.pfam }}.</li>
+    <li><b>Reference predictor:</b> {{ meta.alphamissense }}.</li>
+  </ul>
+
+  <h2 id="labels">Labelling rules</h2>
+  <ul>
+    <li>Transcript coordinates (ClinVar RefSeq, gnomAD Ensembl) are mapped to the UniProt canonical isoform by isoform alignment; the reference residue must match.</li>
+    <li>Excluded from training: UniProt variants of uncertain significance, somatic-only, risk factors, functional effect without disease; gnomAD variants whose ClinVar annotation is P/LP, VUS or conflicting.</li>
+    <li>Variants labelled pathogenic by one curated source and non-pathogenic by another are removed. A curated pathogenic variant also present in gnomAD keeps its curated label.</li>
+  </ul>
+
+  <h2>Features</h2>
+  <ul>
+    <li><b>Entropy:</b> H<sub>bg</sub> − H<sub>col</sub> (natural logarithm), where H<sub>col</sub> is the Shannon entropy of the residue frequencies of the Pfam alignment column and H<sub>bg</sub> that of the residue composition of all human helical TM segments. Higher values mean a more conserved position.</li>
+    <li><b>Reference / mutated frequency:</b> relative frequency of the reference and mutated residue in the column (gaps and non-standard residues excluded).</li>
+    <li><b>Substitution score:</b> PHAT matrix (Ng, Henikoff &amp; Henikoff 2000), derived from TM segments.</li>
+    <li>Variants outside any Pfam domain with an available full alignment have no conservation features.</li>
+  </ul>
+
+  <h2>Model</h2>
+  <p>The 2027 model is a random forest (scikit-learn, balanced class weights) trained on all labelled variants with the features above plus four groups of features:</p>
+  <ul>
+    <li><b>Sequence and helix:</b> alignment depth, gap fraction, consensus frequency, whether the reference is the consensus residue, mean conservation of the neighbouring TM positions (±3), hydrophobicity (Kyte–Doolittle), volume and charge changes, and the position of the residue in the helix (relative position, distance to the helix ends, helix length, number of TM helices).</li>
+    <li><b>Topology:</b> distance to the cytoplasmic end of the helix, from the UniProt topological domains.</li>
+    <li><b>UniProt sites:</b> active, binding and PTM/disulfide sites (at the position, sequence distance and 3D distance).</li>
+    <li><b>AlphaFold structure:</b> pLDDT, relative solvent accessibility, contact number, contacts with other TM helices, and depth in the membrane (z) estimated from the oriented helix axes.</li>
+    <li><b>Orthologues:</b> conservation in Ensembl Compara orthologues (all species and mammals): frequency of the reference and mutated residue, whether the mutated residue occurs, entropy.</li>
+  </ul>
+  <p>Unlike the 2019 model, it does not use the protein accession or the Pfam family as input, so it applies to proteins outside the training set.</p>
+  <p>Validated by 5-fold cross-validation with no protein shared between training and test: ROC AUC {{ '%.2f' % tm_card.oof_protein_split.roc_auc if tm_card else '–' }} (95% CI by protein bootstrap 0.81–0.85). With a stricter split by homologous families it is 0.80, and AlphaMissense on the same variants reaches 0.83. Combining the TMSNP features with AlphaMissense gives 0.84–0.85. For database variants the server shows the cross-validated score.</p>
+
+  <h2>Query checks</h2>
+  <p>A query is accepted when the protein is a reviewed human entry with helical TM segments, the position falls in one of them and the reference residue matches the UniProt canonical sequence. Three-letter codes are accepted.</p>
+
+  <h2>Status of this prototype</h2>
+  <ul>
+    <li>The TMSNP score is available for all TM proteins; Pfam features and AlphaMissense scores are precomputed for the {{ meta.n_proteins_db }} proteins with labelled variants.</li>
+    <li>Not yet included: SIFT/PolyPhen-2 predictions of the original server.</li>
+  </ul>
+
+  <h2>Citation</h2>
+  <p>TMSNP: a web server to predict pathogenesis of missense mutations in the transmembrane region of membrane proteins. <i>NAR Genom Bioinform</i> 2021;3(1):lqab008. <a href="https://pubmed.ncbi.nlm.nih.gov/33655207/">PMID 33655207</a>.</p>
+</div>
+{% endblock %}

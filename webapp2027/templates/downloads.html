@@ -2,7 +2,7 @@
 {% block title %}Downloads{% endblock %}
 {% block main %}
 {% set desc = {
- 'tmsnp_variants': 'All labelled TM missense variants: accession, gene, position, residues, label (0 non-pathogenic, 1 pathogenic, 2 likely pathogenic), source, identifiers, gnomAD AF, ClinVar significance/review, UniProt note, AlphaMissense.',
+ 'tmsnp_variants': 'All labelled TM missense variants: accession, gene, position, residues, label (0 non-pathogenic, 1 pathogenic, 2 likely pathogenic), source, identifiers, gnomAD AF, ClinVar significance/review, UniProt note, cross-validated TMSNP score (column tmsnp_oof).',
  'tmsnp_pfam_features': 'Pfam conservation features per variant and Pfam family copy: alignment column, residues in column, PHAT score, freq_ref, freq_mut and ΔH (H_bg − H_col, the entropy difference; column "entropy" in the file).',
  'tmsnp_tm_segments': 'Helical TRANSMEM segments of all reviewed human proteins (UniProt).'} %}
 <div class="card">

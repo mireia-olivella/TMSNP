@@ -246,6 +246,9 @@ def predict():
                                            "ORDER BY pathogenic DESC", (acc, pos, mut))]
     # Pfam conservation features: stored for database variants; computed from column frequencies otherwise
     i, j = AA.index(ref), AA.index(mut)
+    names = {}   # Pfam family names, if add_pfam_names.py has been run
+    if q("SELECT 1 FROM sqlite_master WHERE name = 'pfam_name'", one=True):
+        names = {r["pfam"]: r for r in q("SELECT pfam, short, name FROM pfam_name")}
     pfam = []
     for r in q("SELECT * FROM pos_pfam WHERE acc = ? AND pos = ? ORDER BY pfam, copy", (acc, pos)):
         f = [r[f"f_{a}"] for a in AA]
@@ -282,7 +285,7 @@ def predict():
     ctx = {"segment": seg + 1, "start": t["tm_start"], "end": t["tm_final"], "offset": pos - t["tm_start"] + 1,
            "length": t["tm_final"] - t["tm_start"] + 1}
     return render_template("predict_result.html", p=p, pos=pos, ref=ref, mut=mut, known=known, same_pos=same_pos,
-                           pfam=pfam, domains=domains, phat=int(PHAT[i, j]), am=am, tm=tm, context=context, ctx=ctx, tms=tms,
+                           pfam=pfam, pfam_names=names, domains=domains, phat=int(PHAT[i, j]), am=am, tm=tm, context=context, ctx=ctx, tms=tms,
                            window=p["sequence"][max(0, t["tm_start"] - 6):t["tm_final"] + 5],
                            window_start=max(1, t["tm_start"] - 5))
 

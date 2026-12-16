@@ -14,7 +14,7 @@ with sub-navigation, form cards, coloured footer.
 
 Not included yet: UniProt functional annotations and SIFT/PolyPhen-2 (pending); Pfam features and AlphaMissense are
 precomputed only for the proteins with labelled variants (the TMSNP score works for all TM proteins, with NaN Pfam
-features outside them). Run `train_model.py` before `build_db.py` so that the model is copied into `data/`.
+features outside them). Run `train_model.py` before `build_db.py` so that the model is copied into `data/`, and `add_pfam_names.py` after every `build_db.py`, which recreates the database and so drops the Pfam family names.
 
 ## Build and run
 

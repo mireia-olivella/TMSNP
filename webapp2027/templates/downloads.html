@@ -2,12 +2,12 @@
 {% block title %}Downloads{% endblock %}
 {% block main %}
 {% set desc = {
- 'tmsnp_variants': 'All labelled TM missense variants: accession, gene, position, residues, label (0 non-pathogenic, 1 pathogenic, 2 likely pathogenic), source, identifiers, gnomAD AF, ClinVar significance/review, UniProt note, cross-validated TMSNP score (column tmsnp_oof).',
- 'tmsnp_pfam_features': 'Pfam conservation features per variant and Pfam family copy: alignment column, residues in column, PHAT score, freq_ref, freq_mut and ΔH (H_bg − H_col, the entropy difference; column "entropy" in the file).',
+ 'tmsnp_variants': 'All labelled TM missense variants: accession, gene, position, residues, label (0 non-pathogenic, 1 pathogenic, 2 likely pathogenic), source, identifiers, gnomAD AF, ClinVar significance/review, UniProt note, and the cross-validated TMSNP score (column tmsnp_oof).',
+ 'tmsnp_pfam_features': 'Pfam conservation features per variant and Pfam family copy: alignment column, residues in column, PHAT score, freq_ref, freq_mut and the entropy difference ΔH (column named <code>entropy</code> in the file, as in the original pipeline).',
  'tmsnp_tm_segments': 'Helical TRANSMEM segments of all reviewed human proteins (UniProt).'} %}
 <div class="card">
-  <h2>Datasets</h2>
-  <p class="lead">Tab-separated, gzipped. Positions refer to the UniProt canonical isoform. Build {{ meta.build }}.</p>
+  <h2>Current release{% if release %} · {{ release.release }}{% endif %}</h2>
+  <p class="lead">Tab-separated, gzipped. Positions refer to the UniProt canonical isoform. Data build {{ meta.build }}{% if release %}, published {{ release.date }}{% endif %}.</p>
   <div class="table-wrap">
     <table>
       <thead><tr><th>File</th><th>Content</th><th class="num">Size</th><th></th></tr></thead>
@@ -19,11 +19,36 @@
       </tbody>
     </table>
   </div>
+  {% if release and release.archive %}
+  <p style="margin-top:14px"><a class="btn" href="{{ url_for('release_file', name=release.archive) }}">Download release {{ release.release }} (all tables + README)</a>
+    {% if release.size %}<span class="small muted" style="margin-left:10px">{{ '%.1f' % (release.size / 1e6) }} MB</span>{% endif %}</p>
+  {% endif %}
 </div>
+
+{% if releases|length > 1 %}
+<div class="card">
+  <h2>Previous releases</h2>
+  <p class="lead">Every update is archived, so a result can be reproduced with the dataset it was obtained with.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Release</th><th>Published</th><th>Data build</th><th class="num">Variants</th><th class="wrap">Notes</th><th></th></tr></thead>
+      <tbody>
+      {% for r in releases %}{% if not loop.first %}
+        <tr><td class="mono">{{ r.release }}</td><td>{{ r.date }}</td><td>{{ r.build }}</td>
+            <td class="num">{{ "{:,}".format(r.n_variants|int) if r.n_variants else '–' }}</td>
+            <td class="wrap small">{{ r.notes or '' }}</td>
+            <td>{% if r.archive %}<a class="btn secondary small" href="{{ url_for('release_file', name=r.archive) }}">Download</a>{% endif %}</td></tr>
+      {% endif %}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
 <div class="card">
   <h2>Code</h2>
   <p class="lead">Pipeline (UniProt, ClinVar, gnomAD, Pfam features, benchmarks) and this web application.</p>
   <a class="btn secondary" href="https://github.com/acordomi/TMSNP2027">Project repository</a>
-  <span class="small muted" style="margin-left:10px">Original 2019 code: <a href="https://github.com/adriangarciarecio/TMSNP">adriangarciarecio/TMSNP</a></span>
+  <span class="small muted" style="margin-left:10px"><a href="https://github.com/adriangarciarecio/TMSNP">Original 2019 code</a></span>
 </div>
 {% endblock %}

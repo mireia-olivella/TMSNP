@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}TMSNP{% endblock %} · RareVariants</title>
-  <meta name="description" content="TMSNP predicts the pathogenicity of missense variants in the transmembrane helices of human membrane proteins, with a database of labelled variants from UniProt, ClinVar and gnomAD.">
-  <meta property="og:type" content="website">
+  <meta name="description" content="TMSNP predicts the pathogenicity of missense variants in the transmembrane helices of human membrane proteins, and browses the labelled variants behind the model. For research use only.">
   <meta property="og:site_name" content="RareVariants">
-  <meta property="og:title" content="TMSNP: missense variants in transmembrane helices">
-  <meta property="og:description" content="Pathogenicity prediction and database of missense variants in the transmembrane helices of human membrane proteins.">
-  <meta property="og:url" content="https://rarevariants.org/TMSNP/">
+  <meta property="og:title" content="{% block og_title %}TMSNP{% endblock %}">
+  <meta property="og:description" content="Pathogenicity of missense variants in the transmembrane helices of human membrane proteins. For research use only.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary">
   <link rel="icon" href="{{ url_for('static', filename='logo.svg') }}" type="image/svg+xml">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
@@ -50,9 +50,8 @@
   </nav>
   <main>{% block main %}{% endblock %}</main>
   <footer>
-    <div class="notice">For research use only. Predictions are not a basis for diagnosis or clinical decisions.</div>
     <div class="inner">
-      <div>TMSNP · RareVariants</div>
+      <div>TMSNP · RareVariants · <b>For research use only: the predictions are not a basis for diagnosis or clinical decisions.</b></div>
       <div>Original server: <a href="https://pubmed.ncbi.nlm.nih.gov/33655207/">NAR Genom Bioinform 2021;3(1):lqab008</a></div>
     </div>
   </footer>

@@ -1,4 +1,4 @@
-/* TMSNP 2027 prototype: autocomplete, TM topology SVG, client- and server-side tables (no external libraries). */
+/* TMSNP 2027: autocomplete, TM topology SVG, client- and server-side tables (no external libraries). */
 "use strict";
 
 const COLORS = { 1: "#dc2626", 2: "#f97316", 0: "#2563eb", "-1": "#0f172a" };
@@ -112,7 +112,7 @@ function initServerTable(api, predictUrl, proteinUrl) {
       <td><span class="badge b-src">${SRC[v.source]}</span></td>
       <td class="small">${esc(v.snp_rs || (v.snp_id || "").replace(/^BIG_/, ""))}</td>
       <td class="num">${sci(v.gnomad_freq)}</td>
-      <td class="num">${v.am == null ? "–" : `<span class="badge am-${v.am_class}">${v.am.toFixed(3)}</span>`}</td></tr>`).join("")
+      <td class="small fam">${(v.pfam || []).map(f => `<a href="https://www.ebi.ac.uk/interpro/entry/pfam/${esc(f.pfam)}/" target="_blank" rel="noopener" title="${esc(f.name || "")} (${esc(f.pfam)})">${esc(f.short || f.name || f.pfam)}</a>`).join(", ") || "–"}</td></tr>`).join("")
       || `<tr><td colspan="10" class="muted">No variants match.</td></tr>`;
     info.textContent = r.total ? `${(st.start + 1).toLocaleString()}–${Math.min(st.start + st.length, r.total).toLocaleString()} of ${r.total.toLocaleString()}` : "0 results";
     document.getElementById("dprev").disabled = st.start === 0;
@@ -132,6 +132,7 @@ function initServerTable(api, predictUrl, proteinUrl) {
   document.getElementById("dnext").addEventListener("click", () => { st.start += st.length; load(); });
   load();
 }
+
 
 /* AlphaFold DB model of the protein with the queried residue as a sphere on its C-alpha. The file address comes from the
    AlphaFold DB API, so it follows the current model version. */
@@ -170,7 +171,7 @@ async function initAlphaFoldViewer(card) {
     viewer.zoom(1.3);
     viewer.render();
     note.innerHTML = 'Drag to rotate, scroll to zoom. Coloured by confidence (pLDDT): <b style="color:#0053d6">&gt;90</b>, ' +
-      '<b style="color:#2a9fcf">70–90</b>, <b style="color:#b38f00">50–70</b>, <b style="color:#ff7d45">&lt;50</b>. Source: ' +
+      '<b style="color:#2a9fcf">70\u201390</b>, <b style="color:#b38f00">50\u201370</b>, <b style="color:#ff7d45">&lt;50</b>. Source: ' +
       '<a href="https://alphafold.ebi.ac.uk/entry/' + encodeURIComponent(acc) + '" target="_blank" rel="noopener">AlphaFold Database</a>, model v' + Number(entry.latestVersion) + ".";
   } catch (e) {
     console.error(e);

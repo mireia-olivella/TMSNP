@@ -8,10 +8,9 @@
   <h2>Data</h2>
   <ul>
     <li><b>Proteins and TM segments:</b> {{ meta.uniprot }}, reviewed human entries with a helical <code>TRANSMEM</code> feature ({{ "{:,}".format(meta.n_tm_proteins|int) }} proteins, {{ "{:,}".format(meta.n_tm_segments|int) }} segments). Beta-strand TM segments (beta barrels, pore-forming toxins) are excluded.</li>
-    <li><b>Pathogenic variants:</b> UniProt disease variants (disease acronym or “likely pathogenic”) and {{ meta.clinvar }} Pathogenic/Likely pathogenic with review status ≥1 star.</li>
-    <li><b>Non-pathogenic variants:</b> UniProt benign/polymorphism and {{ meta.gnomad }} missense variants with exome or genome allele frequency &gt; 10<sup>-6</sup> in a dataset that passes QC, in proteins with ≥1 pathogenic TM variant.</li>
+    <li><b>Pathogenic variants:</b> from two curated sources. UniProt disease variants (the Humsavar set: missense variants curated from the literature and linked to a disease in OMIM, flagged with a disease acronym or “likely pathogenic”), and {{ meta.clinvar }}, the NCBI archive of variant classifications submitted by clinical laboratories and expert panels, keeping Pathogenic / Likely pathogenic records with a review status of at least one star (at least one submitter giving assertion criteria).</li>
+    <li><b>Non-pathogenic variants:</b> UniProt variants annotated as benign or as polymorphisms, and {{ meta.gnomad }}, the population reference of exome and genome sequencing, keeping missense variants with an exome or genome allele frequency &gt; 10<sup>-6</sup> in a dataset that passes quality control, in proteins with at least one pathogenic TM variant.</li>
     <li><b>Conservation:</b> {{ meta.pfam }}.</li>
-    <li><b>Reference predictor:</b> {{ meta.alphamissense }}.</li>
   </ul>
 
   <h2 id="labels">Labelling rules</h2>
@@ -23,7 +22,7 @@
 
   <h2>Features</h2>
   <ul>
-    <li><b>ΔH (entropy difference):</b> H<sub>bg</sub> − H<sub>col</sub> (natural logarithm), where H<sub>col</sub> is the Shannon entropy of the residue frequencies of the Pfam alignment column and H<sub>bg</sub> that of the residue composition of all human helical TM segments. Higher values mean a more conserved position.</li>
+    <li><b>&Delta;H (entropy difference):</b> H<sub>bg</sub> − H<sub>col</sub> (natural logarithm), where H<sub>col</sub> is the Shannon entropy of the residue frequencies of the Pfam alignment column and H<sub>bg</sub> that of the residue composition of all human helical TM segments. Higher values mean a more conserved position.</li>
     <li><b>Reference / mutated frequency:</b> relative frequency of the reference and mutated residue in the column (gaps and non-standard residues excluded).</li>
     <li><b>Substitution score:</b> PHAT matrix (Ng, Henikoff &amp; Henikoff 2000), derived from TM segments.</li>
     <li>Variants outside any Pfam domain with an available full alignment have no conservation features.</li>
@@ -39,7 +38,7 @@
     <li><b>Orthologues:</b> conservation in Ensembl Compara orthologues (all species and mammals): frequency of the reference and mutated residue, whether the mutated residue occurs, entropy.</li>
   </ul>
   <p>Unlike the 2019 model, it does not use the protein accession or the Pfam family as input, so it applies to proteins outside the training set.</p>
-  <p>Validated by ten repeats of 5-fold cross-validation with no protein shared between training and test, with the classification threshold chosen inside the training folds only (nested): ROC AUC 0.827 (95% CI by protein bootstrap 0.809–0.846), sensitivity 0.82 and specificity 0.68. With a stricter split by homologous families it is 0.80, and AlphaMissense on the same variants reaches 0.83. Combining the TMSNP features with AlphaMissense gives 0.84–0.85. For database variants the server shows the cross-validated score.</p>
+  <p>Validated by ten repeats of five-fold cross-validation with no protein shared between training and test, with the classification threshold chosen inside the training folds only (nested): ROC AUC 0.827 (95% CI by protein bootstrap 0.809–0.846), sensitivity 0.82 and specificity 0.68. With a stricter split by homologous families it is 0.80, and AlphaMissense on the same variants reaches 0.83. Combining the TMSNP features with AlphaMissense gives 0.84–0.85. For database variants the server shows the cross-validated score.</p>
 
   <h2>Query checks</h2>
   <p>A query is accepted when the protein is a reviewed human entry with helical TM segments, the position falls in one of them and the reference residue matches the UniProt canonical sequence. Three-letter codes are accepted.</p>

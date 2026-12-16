@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Variant query{% endblock %}
 {% block main %}
+<p class="small muted" style="margin:0 0 10px">{% if release %}Release {{ release.release }} · published {{ release.date }} · data build {{ meta.build }}{% else %}Data build {{ meta.build }}{% endif %}</p>
 <div class="grid grid-4" style="margin-bottom:20px">
   <div class="stat patho"><div class="v">{{ "{:,}".format(meta.n_pathogenic|int) }}</div><div class="k">pathogenic TM variants</div></div>
   <div class="stat benign"><div class="v">{{ "{:,}".format(meta.n_nonpathogenic|int) }}</div><div class="k">non-pathogenic TM variants</div></div>
@@ -10,14 +11,14 @@
 
 <div class="card">
   <h2>Missense variant in a transmembrane helix</h2>
-  <p class="lead">Enter a protein, the residue position (UniProt canonical isoform) and the amino-acid change. TMSNP checks that the position lies in a helical TM segment, reports whether the variant is already labelled in the database, its TMSNP score and its Pfam conservation features.</p>
+  <p class="lead">Ask about one amino-acid change: give the protein, the residue position on the UniProt canonical isoform and the two residues. TMSNP checks that the position lies in a transmembrane helix, says whether the variant is already labelled in the database and, if it is not, predicts how likely it is to be pathogenic, with the evidence behind the prediction.</p>
   {% include "_query_form.html" %}
 </div>
 
 <div class="grid grid-2" style="margin-top:20px">
   <div class="card">
     <h2>Variants of a protein</h2>
-    <p class="lead">TM topology and all labelled variants of a protein (UniProt, ClinVar, gnomAD).</p>
+    <p class="lead">See one protein as a whole: where its transmembrane helices are, every labelled variant in them and how each one is classified, in a table you can sort and filter.</p>
     <form action="{{ url_for('protein_search') }}" method="get" autocomplete="off">
       <div class="field ac">
         <label for="pq">Protein <span class="hint">accession, entry name or gene</span></label>
@@ -33,7 +34,6 @@
       <a class="btn" href="{{ url_for('database') }}">Open database →</a>
       <a class="btn secondary" href="{{ url_for('downloads') }}">Downloads</a>
     </div>
-    <p class="small muted" style="margin-top:16px">Sources: {{ meta.uniprot }}; {{ meta.clinvar }}; {{ meta.gnomad }}; {{ meta.pfam }}.</p>
   </div>
 </div>
 {% endblock %}

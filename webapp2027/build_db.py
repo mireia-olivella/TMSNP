@@ -135,7 +135,9 @@ def main(res, am_file, out):
         if (res / "model" / f).exists():
             shutil.copy(res / "model" / f, out / f)
     cols = ["acc", "id", "gene", "snp_pos", "aa_ref", "aa_mut", "pathogenic", "pathogenic_bin", "source", "snp_id",
-            "snp_rs", "gnomad_freq", "clinsig", "review", "note", "am", "am_class"] + (["tmsnp_oof"] if "tmsnp_oof" in V else [])
+            "snp_rs", "gnomad_freq", "clinsig", "review", "note"] + (["tmsnp_oof"] if "tmsnp_oof" in V else [])
+    # AlphaMissense columns are deliberately excluded from the public download: AlphaMissense data is
+    # licensed CC BY-NC-SA 4.0, which we cannot re-license for redistribution from this server.
     V[cols].to_csv(out / "downloads/tmsnp_variants_2026-11.tsv.gz", sep="\t", index=False)
     E.to_csv(out / "downloads/tmsnp_pfam_features_2026-11.tsv.gz", sep="\t", index=False)
     T.to_csv(out / "downloads/tmsnp_tm_segments_2026-11.tsv.gz", sep="\t", index=False)

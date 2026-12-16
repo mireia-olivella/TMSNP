@@ -1,4 +1,4 @@
-/* TMSNP 2027 prototype. Layout follows the RareVariants suite (fixed left sidebar with the suite tools, coloured tool
+/* TMSNP 2027. Layout follows the RareVariants suite (fixed left sidebar with the suite tools, coloured tool
    header with sub-navigation, white form cards, coloured footer), with a more current treatment: system/Inter font,
    gradient header, rounded cards, pill badges, sticky sub-navigation. */
 
@@ -233,25 +233,40 @@ footer a { color: #fff; }
 .grid > .card + .card { margin-top: 0; }
 .grid + .card, .card + .grid { margin-top: 20px; }
 
-/* variant already in the database: curated label first, TMSNP score secondary */
+/* Result page: a variant already in the database leads with its curated label,
+   and the predicted score is shown as secondary information. */
 .grid-db { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); align-items: start; }
-@media (max-width: 860px) { .grid-db { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 860px) { .grid-db { grid-template-columns: 1fr; } }
 .verdict-lg { flex-wrap: wrap; gap: 10px 14px; }
 .verdict-lg .badge { font-size: 1.15rem; padding: 8px 18px; }
-.verdict-sm .big { font-size: 1.15rem; }
+.verdict-sm .big { font-size: 1.15rem; font-weight: 700; }
+.verdict-sm .badge { font-size: .7rem; }
 .card-compact { padding: 16px 18px; }
 .card-compact h2 { font-size: .95rem; }
 .card-compact .small { font-size: .75rem; }
+.card-compact .gauge { height: 8px; margin: 10px 0 5px; }
+.card-compact .gauge .needle { top: -4px; height: 16px; }
 .card-db { border: 2px solid var(--brand); box-shadow: 0 0 0 4px var(--brand-soft), var(--shadow); }
 .card-db h2 { color: var(--brand); }
 
-/* phone: the sub-navigation scrolls sideways */
-.subnav ul { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+/* Narrow screens: the tool tabs scroll sideways instead of being clipped. */
+.subnav ul { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .subnav ul::-webkit-scrollbar { display: none; }
 .subnav a { white-space: nowrap; }
-/* full evidence text in the variant tables; identifiers wrap so that the columns fit */
+
+/* Variant tables: full evidence text, identifiers wrap so that the columns fit. */
 td.wrap .clamp { display: block; overflow: visible; -webkit-line-clamp: none; overflow-wrap: anywhere; }
 #vtable th, #vtable td { padding-left: 8px; padding-right: 8px; }
 #vtable td.ident { white-space: normal; min-width: 120px; max-width: 150px; overflow-wrap: anywhere; }
 #vtable td.wrap { min-width: 190px; }
 footer .notice { max-width: 1180px; margin: 0 auto; padding: 18px 32px 0; color: #fff; font-weight: 600; }
+
+/* Snake plot of the TM helices (protein page). */
+.snake-wrap { overflow-x: auto; padding-bottom: 6px; }
+.snake { height: auto; }
+.snake .lp { cursor: pointer; }
+.snake .lp:hover circle { stroke: var(--brand); stroke-width: 2; }
+
+/* Database browser: tighter cells, so that the Pfam column fits. */
+#dtable th, #dtable td { padding-left: 8px; padding-right: 8px; }
+#dtable td.fam { white-space: normal; min-width: 110px; max-width: 170px; overflow-wrap: anywhere; }

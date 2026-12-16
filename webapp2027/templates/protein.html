@@ -14,13 +14,29 @@
     </div>
   </div>
   <svg class="topo" id="topo" viewBox="0 0 1000 150" role="img" aria-label="TM topology and variants"></svg>
-  <div class="legend"><span><i style="background:var(--brand-2)"></i>TM helix</span><span><i style="background:var(--patho)"></i>pathogenic (above)</span><span><i style="background:var(--lpatho)"></i>likely pathogenic</span><span><i style="background:var(--benign)"></i>non-pathogenic (below)</span><span>Click a variant to analyse it.</span></div>
+  <div class="legend"><span><i style="background:var(--brand-2)"></i>TM helix</span><span>⋯ residues not drawn</span><span><i style="background:var(--patho)"></i>pathogenic (above)</span><span><i style="background:var(--lpatho)"></i>likely pathogenic</span><span><i style="background:var(--benign)"></i>non-pathogenic (below)</span><span>Click a variant to analyse it.</span></div>
+</div>
+
+<div class="grid" style="margin-top:20px;grid-template-columns:minmax(0,1fr)">
+  <div class="card">
+    <h2>Transmembrane helices, residue by residue</h2>
+    <p class="lead">Every residue of every TM helix, with the cytoplasmic side at the bottom when UniProt annotates the membrane topology. Loops and the terminal tails are left out. A residue is coloured when the database has a labelled variant at that position; click it to query it.</p>
+    <div class="snake-wrap"><svg class="snake" id="snake" role="img" aria-label="Residues of the transmembrane helices and their labelled variants"></svg></div>
+    <div class="legend"><span><i style="background:var(--patho)"></i>pathogenic</span><span><i style="background:var(--lpatho)"></i>likely pathogenic</span><span><i style="background:var(--benign)"></i>non-pathogenic</span><span><i style="background:#e2e8f0"></i>no labelled variant</span></div>
+  </div>
+
+  <div class="card" id="afv-card" data-acc="{{ p.acc }}">
+    <h2>AlphaFold model</h2>
+    <p class="lead">Structure predicted by AlphaFold, in grey, with a sphere on every position that carries labelled variants, coloured by their label. Click a sphere to open that position.</p>
+    <div data-af-view style="position:relative;width:100%;height:380px;border-radius:10px;overflow:hidden"></div>
+    <p class="small muted" data-af-note style="margin-bottom:0" aria-live="polite">Loading the AlphaFold model…</p>
+  </div>
 </div>
 
 <div class="card">
   <h2>Labelled TM variants</h2>
   {% if not vs %}
-    <div class="alert info" style="margin-top:12px">No labelled variants for this protein. TM residues can still be queried in the <a href="{{ url_for('home') }}">variant query</a> (TM and reference checks only; Pfam and AlphaMissense values are precomputed for the {{ meta.n_proteins_db }} database proteins in this prototype).</div>
+    <div class="alert info" style="margin-top:12px">No labelled variants for this protein. TM residues can still be queried in the <a href="{{ url_for('home') }}">variant query</a> (the Pfam conservation features are precomputed for the {{ meta.n_proteins_db }} proteins with labelled variants).</div>
   {% else %}
   <div class="toolbar">
     <input type="search" id="vfilter" placeholder="Filter (position, residue, rs, disease…)">
@@ -30,7 +46,7 @@
   </div>
   <div class="table-wrap" style="max-height:560px">
     <table id="vtable">
-      <thead><tr><th class="sort" data-k="num">Position</th><th>Change</th><th class="sort">TM</th><th class="sort">Label</th><th class="sort">Source</th><th>Identifier</th><th>Evidence</th><th class="sort" data-k="num">AlphaMissense</th><th></th></tr></thead>
+      <thead><tr><th class="sort" data-k="num">Position</th><th>Change</th><th class="sort">TM</th><th class="sort">Label</th><th class="sort">Source</th><th>Identifier</th><th>Evidence</th><th></th></tr></thead>
       <tbody>
       {% for v in vs %}
         <tr data-cls="{{ v.pathogenic_bin }}">
@@ -41,7 +57,6 @@
           <td><span class="badge b-src">{{ v.source_name }}</span></td>
           <td class="small ident">{{ idlink(v) }}{% if v.snp_rs and v.snp_rs == v.snp_rs %} · <a href="https://www.ncbi.nlm.nih.gov/snp/{{ v.snp_rs }}" target="_blank">{{ v.snp_rs }}</a>{% endif %}</td>
           <td class="wrap small"><div class="clamp" title="{{ v.note or v.review or '' }}">{{ evidence(v) }}</div></td>
-          <td class="num" data-v="{{ v.am if v.am is not none else -1 }}">{% if v.am is not none %}<span class="badge am-{{ v.am_class }}">{{ '%.3f' % v.am }}</span>{% else %}–{% endif %}</td>
           <td><a class="btn secondary small" href="{{ url_for('predict', protein=p.acc, pos=v.snp_pos, ref=v.aa_ref, mut=v.aa_mut) }}">Analyse</a></td>
         </tr>
       {% endfor %}
@@ -53,9 +68,17 @@
 </div>
 {% endblock %}
 {% block scripts %}
+<script src="{{ url_for('static', filename='plots.js') }}"></script>
+<script src="https://cdn.jsdelivr.net/npm/3dmol@2.4.2/build/3Dmol-min.js" integrity="sha384-zxWwO8usW1MzUHquSL3foT+Cw2ndelPQ5bNzHVYdKGiJ0vqvqQ8Y9XeKLmotffmQ" crossorigin="anonymous"></script>
 <script>
-  drawTopology(document.getElementById('topo'), {{ p.length }}, {{ tms|tojson }}, {{ vs|tojson }},
-    v => location.href = "{{ url_for('predict') }}?protein={{ p.acc }}&pos=" + v.snp_pos + "&ref=" + v.aa_ref + "&mut=" + v.aa_mut);
+  const TMS = {{ tms|tojson }}, VS = {{ vs|tojson }}, SEQ = {{ p.sequence|tojson }};
+  const openVariant = v => location.href = "{{ url_for('predict') }}?protein={{ p.acc }}&pos=" + v.snp_pos + "&ref=" + v.aa_ref + "&mut=" + v.aa_mut;
+  // a position with labelled variants opens the first of them; an unlabelled one opens the query form, prefilled
+  const openPos = (pos, vars) => vars && vars.length ? openVariant(vars[0])
+    : location.href = "{{ url_for('predict') }}?protein={{ p.acc }}&pos=" + pos + "&ref=" + (SEQ[pos - 1] || "");
+  drawTopologyCompact(document.getElementById('topo'), {{ p.length }}, TMS, VS, openVariant);
+  drawSnake(document.getElementById('snake'), SEQ, TMS, VS, openPos);
+  initAlphaFoldVariants(document.getElementById('afv-card'), VS, openPos);
   initLocalTable('vtable', 'vfilter', 'vchips', 'vcount');
 </script>
 {% endblock %}

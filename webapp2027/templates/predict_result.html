@@ -43,7 +43,7 @@
     <p class="small muted">
       {% if tm.oof %}Variant used for training: cross-validated score (model trained without this protein).{% elif tm.in_sample %}<b>Variant used for training without a cross-validated score</b> (outside the evaluation set): score from the final model, which saw this variant; optimistic.{% else %}Retrained model ({{ tm.card.model }}, {{ tm.card.feature_set }} features).{% endif %}
       {% if not tm.has_pfam %} No Pfam features for this position: lower reliability.{% endif %}
-      Cross-validated by protein (10 repeats of 5-fold, thresholds chosen inside the training folds): ROC AUC 0.827 (95% CI 0.809–0.846), sensitivity 0.82, specificity 0.68.
+      Cross-validated by protein (ten repeats of five-fold CV, thresholds chosen inside the training folds): ROC AUC 0.827 (95% CI 0.809–0.846), sensitivity 0.82, specificity 0.68.
     </p>
   </div>
   {% else %}
@@ -55,8 +55,38 @@
   {% endif %}
 </div>
 
-{% if context %}
 <div class="card">
+  <h2>Pfam conservation features</h2>
+  <p class="lead">Computed on the Pfam 39 full alignment column of the residue, as in the original TMSNP. PHAT substitution score {{ ref }}→{{ mut }}: <b>{{ phat }}</b> (Ng et al. 2000; transmembrane-specific matrix).</p>
+  {% if pfam %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Family</th><th>Column</th><th>&Delta;H (H<sub>bg</sub> − H<sub>col</sub>)</th><th>Freq. {{ ref }} (ref)</th><th>Freq. {{ mut }} (mut)</th><th>Column profile (≥2%)</th></tr></thead>
+      <tbody>
+      {% for f in pfam %}
+        <tr>
+          <td class="wrap"><a href="https://www.ebi.ac.uk/interpro/entry/pfam/{{ f.pfam }}/" target="_blank">{{ f.name or f.short or f.pfam }}</a> <span class="muted small">{% if f.short %}{{ f.short }} · {% endif %}{{ f.pfam }}</span>{% if f['copy'] %} <span class="muted small">copy {{ f['copy'] + 1 }}</span>{% endif %}</td>
+          <td class="num">{{ f.aln_col + 1 }}</td>
+          <td class="num">{{ '%.3f' % f.entropy }}</td>
+          <td><div style="display:flex;gap:8px;align-items:center"><div class="bar"><span style="width:{{ f.freq_ref * 100 }}%"></span></div>{{ '%.3f' % f.freq_ref }}</div></td>
+          <td><div style="display:flex;gap:8px;align-items:center"><div class="bar"><span style="width:{{ f.freq_mut * 100 }}%;background:var(--patho)"></span></div>{{ '%.3f' % f.freq_mut }}</div></td>
+          <td><div class="profile" style="margin-bottom:16px">{% for a, x in f.profile %}<div class="{{ 'ref' if a == ref else ('mut' if a == mut) }}" style="height:{{ [x * 46, 2]|max }}px" title="{{ a }} {{ '%.1f' % (x * 100) }}%"><span>{{ a }}</span></div>{% endfor %}</div></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted">&Delta;H as in the original: background entropy of the residue composition of all human helical TM segments minus the column entropy (nats); higher = more conserved.</p>
+  {% elif p.in_db %}
+    <div class="alert warn">Position {{ pos }} is not covered by a Pfam domain with an available full alignment.{% if domains %} TM positions of {{ p.gene }} covered: {% for d in domains %}<a href="https://www.ebi.ac.uk/interpro/entry/pfam/{{ d.pfam }}/" target="_blank">{{ (pfam_names[d.pfam].name or pfam_names[d.pfam].short) if d.pfam in pfam_names else d.pfam }}</a> ({{ d.lo }}–{{ d.hi }}){{ ", " if not loop.last }}{% endfor %}.{% else %} No Pfam full alignment covers its TM segments (InterPro serves none for some large families, e.g. MFS_1).{% endif %}</div>
+  {% else %}
+    <div class="alert info">Pfam conservation features are precomputed for the {{ meta.n_proteins_db }} proteins with labelled variants.</div>
+  {% endif %}
+</div>
+
+
+{% if context %}
+<div class="card" id="af-card" data-acc="{{ p.acc }}" data-pos="{{ pos }}" data-ref="{{ ref }}" data-mut="{{ mut }}">
   <h2>Structural and evolutionary context</h2>
   <p class="lead">Features of the retrained model: membrane topology (UniProt), AlphaFold model, orthologues (Ensembl Compara) and annotated functional sites.</p>
   <div class="grid grid-4">
@@ -72,45 +102,21 @@
   {% if context.o_profile %}<div style="margin-top:16px"><span class="small muted">Orthologue residues at this position (≥2%):</span>
     <div class="profile" style="margin:6px 0 18px">{% for a, x in context.o_profile %}<div class="{{ 'ref' if a == ref else ('mut' if a == mut) }}" style="height:{{ [x * 46, 2]|max }}px" title="{{ a }} {{ '%.1f' % (x * 100) }}%"><span>{{ a }}</span></div>{% endfor %}</div></div>{% endif %}
   <p class="small muted" style="margin-bottom:0">Nearest functional site annotated in UniProt (active site, binding site or site): {{ context.act_seqdist|int if context.act_seqdist is not none and context.act_seqdist < 50 else '>50' }} residues{% if context.act_dist3d is not none and context.act_dist3d < 30 %}, {{ '%.1f' % context.act_dist3d }} Å in 3D{% endif %}.</p>
+  <h3 style="margin:22px 0 6px">AlphaFold structure</h3>
+  <p class="small muted" style="margin-top:0">Predicted model from the AlphaFold Protein Structure Database, coloured by pLDDT. The mutated residue is marked as a sphere on its C-alpha.</p>
+  <div id="af-view" style="position:relative;width:100%;height:380px;border-radius:10px;overflow:hidden"></div>
+  <p class="small muted" id="af-note">Loading the structure…</p>
 </div>
 {% endif %}
 
-<div class="card">
-  <h2>Pfam conservation features</h2>
-  <p class="lead">Computed on the Pfam 39 full alignment column of the residue, as in the original TMSNP. PHAT substitution score {{ ref }}→{{ mut }}: <b>{{ phat }}</b> (Ng et al. 2000; transmembrane-specific matrix).</p>
-  {% if pfam %}
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>Family</th><th>Column</th><th>ΔH (H<sub>bg</sub> − H<sub>col</sub>)</th><th>Freq. {{ ref }} (ref)</th><th>Freq. {{ mut }} (mut)</th><th>Column profile (≥2%)</th></tr></thead>
-      <tbody>
-      {% for f in pfam %}
-        <tr>
-          {% set fam = pfam_names.get(f.pfam) %}
-          <td class="wrap"><a href="https://www.ebi.ac.uk/interpro/entry/pfam/{{ f.pfam }}/" target="_blank">{{ (fam.name or fam.short) if fam else f.pfam }}</a>{% if fam %} <span class="muted small">{% if fam.name and fam.short %}{{ fam.short }} · {% endif %}{{ f.pfam }}</span>{% endif %}{% if f['copy'] %} <span class="muted small">copy {{ f['copy'] + 1 }}</span>{% endif %}</td>
-          <td class="num">{{ f.aln_col + 1 }}</td>
-          <td class="num">{{ '%.3f' % f.entropy }}</td>
-          <td><div style="display:flex;gap:8px;align-items:center"><div class="bar"><span style="width:{{ f.freq_ref * 100 }}%"></span></div>{{ '%.3f' % f.freq_ref }}</div></td>
-          <td><div style="display:flex;gap:8px;align-items:center"><div class="bar"><span style="width:{{ f.freq_mut * 100 }}%;background:var(--patho)"></span></div>{{ '%.3f' % f.freq_mut }}</div></td>
-          <td><div class="profile" style="margin-bottom:16px">{% for a, x in f.profile %}<div class="{{ 'ref' if a == ref else ('mut' if a == mut) }}" style="height:{{ [x * 46, 2]|max }}px" title="{{ a }} {{ '%.1f' % (x * 100) }}%"><span>{{ a }}</span></div>{% endfor %}</div></td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  <p class="small muted">ΔH as in the original: background entropy of the residue composition of all human helical TM segments minus the column entropy (nats); higher = more conserved.</p>
-  {% elif p.in_db %}
-    <div class="alert warn">Position {{ pos }} is not covered by a Pfam domain with an available full alignment.{% if domains %} TM positions of {{ p.gene }} covered: {% for d in domains %}<a href="https://www.ebi.ac.uk/interpro/entry/pfam/{{ d.pfam }}/" target="_blank">{{ d.pfam }}</a>{% if d.pfam in pfam_names %} {{ pfam_names[d.pfam].short or pfam_names[d.pfam].name }}{% endif %} ({{ d.lo }}–{{ d.hi }}){{ ", " if not loop.last }}{% endfor %}.{% else %} No Pfam full alignment covers its TM segments (InterPro serves none for some large families, e.g. MFS_1).{% endif %}</div>
-  {% else %}
-    <div class="alert info">Pfam features are precomputed only for the {{ meta.n_proteins_db }} proteins with labelled variants in this prototype.</div>
-  {% endif %}
-</div>
-
+{% if not context %}
 <div class="card" id="af-card" data-acc="{{ p.acc }}" data-pos="{{ pos }}" data-ref="{{ ref }}" data-mut="{{ mut }}">
-  <h2>AlphaFold model</h2>
-  <p class="lead">Wild-type structure predicted by AlphaFold. The red sphere marks the Cα of residue {{ ref }}{{ pos }}, mutated to {{ mut }}.</p>
-  <div id="af-view" style="position:relative;width:100%;height:380px"></div>
-  <p class="small muted" id="af-note" style="margin-bottom:0" aria-live="polite">Loading the AlphaFold model…</p>
+  <h2>AlphaFold structure</h2>
+  <p class="lead">Predicted model from the AlphaFold Protein Structure Database, coloured by pLDDT. The mutated residue is marked as a sphere on its C-alpha.</p>
+  <div id="af-view" style="position:relative;width:100%;height:380px;border-radius:10px;overflow:hidden"></div>
+  <p class="small muted" id="af-note">Loading the structure…</p>
 </div>
+{% endif %}
 
 {% if same_pos %}
 <div class="card">
@@ -133,7 +139,8 @@
 {% endif %}
 {% endblock %}
 {% block scripts %}
-<script>drawTopology(document.getElementById('topo'), {{ p.length }}, {{ tms|tojson }}, [{snp_pos: {{ pos }}, pathogenic: -1, aa_ref: "{{ ref }}", aa_mut: "{{ mut }}"}], null, true);</script>
+<script src="{{ url_for('static', filename='plots.js') }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/3dmol@2.4.2/build/3Dmol-min.js" integrity="sha384-zxWwO8usW1MzUHquSL3foT+Cw2ndelPQ5bNzHVYdKGiJ0vqvqQ8Y9XeKLmotffmQ" crossorigin="anonymous"></script>
 <script>initAlphaFoldViewer(document.getElementById('af-card'));</script>
+<script>drawTopologyCompact(document.getElementById('topo'), {{ p.length }}, {{ tms|tojson }}, [{snp_pos: {{ pos }}, pathogenic: -1, aa_ref: "{{ ref }}", aa_mut: "{{ mut }}"}], null, true);</script>
 {% endblock %}

@@ -31,15 +31,62 @@ from tmsnp_features import variant_features  # noqa: E402
 
 DB = Path(os.environ.get("TMSNP_DB", HERE / "data" / "tmsnp.sqlite"))
 DOWNLOADS = DB.parent / "downloads"
+RELEASES = DB.parent / "releases"
 MODEL = DB.parent / "tmsnp_model_2026-11.joblib"
 
 app = Flask(__name__)
-app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 86400   # static files: one day (their addresses carry a version, see below)
 # Behind a reverse proxy under a sub-path (e.g. https://rarevariants.org/TMSNP/): trust one proxy hop for
 # X-Forwarded-For/Proto/Host/Prefix so that url_for() builds links with the sub-path.
 if os.environ.get("TMSNP_BEHIND_PROXY") == "1":
     from werkzeug.middleware.proxy_fix import ProxyFix
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
+
+# Static files change only on a deploy; a day of caching saves re-fetching the stylesheet on every page.
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 86400
+
+
+@app.after_request
+def security_headers(resp):
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    return resp
+
+
+@app.url_defaults
+def static_cache_buster(endpoint, values):
+    """Append the file's mtime to static URLs, so the one-day cache never serves a stale asset."""
+    if endpoint == "static" and "filename" in values:
+        f = HERE / "static" / values["filename"]
+        if f.exists():
+            values["v"] = int(f.stat().st_mtime)
+
+
+def releases():
+    """Published releases, newest first, from data/releases/releases.json (written by make_release.py)."""
+    f = RELEASES / "releases.json"
+    if not f.exists():
+        return []
+    try:
+        rel = json.loads(f.read_text())
+    except ValueError:
+        return []
+    return sorted(rel, key=lambda r: str(r.get("release", "")), reverse=True)
+
+
+@app.context_processor
+def current_release():
+    """Release tag shown on the home page and in the footer; falls back to the data build date."""
+    rel = releases()
+    return {"release": rel[0] if rel else None}
+
+
+@app.context_processor
+def model_version():
+    """Version of the model that produced the scores (year-month in its file name), for the footer."""
+    return {"model_version": MODEL.stem.rsplit("_", 1)[-1] if MODEL.exists() else None}
+
+
+# robots.txt is served by Apache for the whole host (/var/www/html/robots.txt), not by this app.
 
 THREE = {"ALA": "A", "ARG": "R", "ASN": "N", "ASP": "D", "CYS": "C", "GLN": "Q", "GLU": "E", "GLY": "G", "HIS": "H",
          "ILE": "I", "LEU": "L", "LYS": "K", "MET": "M", "PHE": "F", "PRO": "P", "SER": "S", "THR": "T", "TRP": "W",
@@ -47,7 +94,7 @@ THREE = {"ALA": "A", "ARG": "R", "ASN": "N", "ASP": "D", "CYS": "C", "GLN": "Q",
 ONE2THREE = {v: k.capitalize() for k, v in THREE.items()}
 LABEL = {0: "Non-pathogenic", 1: "Pathogenic", 2: "Likely pathogenic"}
 SOURCE = {"uniprot": "UniProt", "clinvar": "ClinVar", "gnomad": "gnomAD"}
-SORTABLE = {"gene", "acc", "snp_pos", "aa_ref", "aa_mut", "pathogenic", "source", "gnomad_freq", "am"}
+SORTABLE = {"gene", "acc", "snp_pos", "aa_ref", "aa_mut", "pathogenic", "source", "gnomad_freq", "pfam"}
 
 
 def db():
@@ -72,6 +119,14 @@ def q(sql, args=(), one=False):
 @lru_cache(maxsize=1)
 def meta():
     return {r["key"]: r["value"] for r in q("SELECT key, value FROM meta")}
+
+
+@lru_cache(maxsize=1)
+def pfam_names():
+    """Pfam accession -> (short name, full name), from the pfam_name table written by add_pfam_names.py."""
+    if not q("SELECT 1 FROM sqlite_master WHERE name = 'pfam_name'", one=True):
+        return {}
+    return {r["pfam"]: {"short": r["short"], "name": r["name"]} for r in q("SELECT pfam, short, name FROM pfam_name")}
 
 
 @lru_cache(maxsize=1)
@@ -155,29 +210,15 @@ def variant_dict(r):
     d["label"] = LABEL.get(d["pathogenic"], "?")
     d["source_name"] = SOURCE.get(d["source"], d["source"])
     d["stars"] = clinvar_stars(d.get("review"))
+    if d.get("pfam"):   # Pfam families covering the position, with their short names for display
+        names = pfam_names()
+        d["pfam"] = [dict(pfam=a, **names.get(a, {"short": None, "name": None})) for a in str(d["pfam"]).split(",")]
     return d
 
 
 @app.context_processor
 def inject():
-    version = MODEL.stem.rsplit("_", 1)[-1] if MODEL.exists() else None
-    return {"meta": meta(), "ONE2THREE": ONE2THREE, "model_version": version}
-
-
-@app.url_defaults
-def static_version(endpoint, values):
-    """Add the modification time to static addresses, so browsers fetch a cached file again only when it changes."""
-    if endpoint == "static" and "filename" in values:
-        f = Path(app.static_folder) / values["filename"]
-        if f.exists():
-            values["v"] = int(f.stat().st_mtime)
-
-
-@app.after_request
-def security_headers(resp):
-    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
-    resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-    return resp
+    return {"meta": meta(), "ONE2THREE": ONE2THREE}
 
 
 @app.template_filter("sci")
@@ -190,6 +231,7 @@ def sci(x):
 # ---------------------------------------------------------------- pages
 @app.route("/")
 def home():
+    # Only positions covered by a Pfam full alignment, so that every example shows the Pfam features.
     examples = q("SELECT v.acc, p.gene, v.snp_pos, v.aa_ref, v.aa_mut FROM variants v JOIN proteins p USING (acc) "
                  "WHERE v.source = 'uniprot' AND v.pathogenic = 1 AND p.gene IN ('RHO', 'CFTR', 'FZD4', 'GJB2') "
                  "AND EXISTS (SELECT 1 FROM pos_pfam pp WHERE pp.acc = v.acc AND pp.pos = v.snp_pos) "
@@ -213,6 +255,14 @@ def protein(acc):
         abort(404)
     tms = [dict(r) for r in q("SELECT tm_start, tm_final FROM tm_segments WHERE acc = ? ORDER BY tm_start", (p["acc"],))]
     vs = [variant_dict(r) for r in q("SELECT * FROM variants WHERE acc = ? ORDER BY snp_pos, aa_mut", (p["acc"],))]
+    for v in vs:   # AlphaMissense is not shown on the page, so it is not sent in its source either
+        v.pop("am", None), v.pop("am_class", None)
+    # which end of each helix is cytoplasmic (UniProt topology; None if not annotated), to orient the snake plot
+    dist = {r["pos"]: r["dist_cyto"] for r in q("SELECT pos, dist_cyto FROM pos_context WHERE acc = ? AND topo_known = 1",
+                                                (p["acc"],))}
+    for t in tms:
+        a, b = dist.get(t["tm_start"]), dist.get(t["tm_final"])
+        t["cyto_first"] = None if a is None or b is None or a == b else a < b
     counts = {k: sum(v["pathogenic_bin"] == b for v in vs) for k, b in (("patho", 1), ("nonpatho", 0))}
     return render_template("protein.html", p=p, tms=tms, vs=vs, counts=counts)
 
@@ -264,14 +314,14 @@ def predict():
                                            "ORDER BY pathogenic DESC", (acc, pos, mut))]
     # Pfam conservation features: stored for database variants; computed from column frequencies otherwise
     i, j = AA.index(ref), AA.index(mut)
-    names = {}   # Pfam family names, if add_pfam_names.py has been run
-    if q("SELECT 1 FROM sqlite_master WHERE name = 'pfam_name'", one=True):
-        names = {r["pfam"]: r for r in q("SELECT pfam, short, name FROM pfam_name")}
     pfam = []
+    names = pfam_names()
     for r in q("SELECT * FROM pos_pfam WHERE acc = ? AND pos = ? ORDER BY pfam, copy", (acc, pos)):
         f = [r[f"f_{a}"] for a in AA]
         h_col = -sum(x * math.log(x) for x in f if x > 0)
-        pfam.append({"pfam": r["pfam"], "copy": r["copy"], "aln_col": r["aln_col"], "n": r["n_col_residues"],
+        fam = names.get(r["pfam"], {})
+        pfam.append({"pfam": r["pfam"], "short": fam.get("short"), "name": fam.get("name"),
+                     "copy": r["copy"], "aln_col": r["aln_col"],
                      "entropy": h_bg() - h_col, "freq_ref": f[i], "freq_mut": f[j],
                      "profile": sorted(((a, x) for a, x in zip(AA, f) if x >= 0.02), key=lambda t: -t[1])})
     domains = q("SELECT pfam, MIN(pos) lo, MAX(pos) hi FROM pos_pfam WHERE acc = ? GROUP BY pfam ORDER BY lo", (acc,))
@@ -317,12 +367,21 @@ def database():
 def downloads():
     files = sorted(f.name for f in DOWNLOADS.glob("*.tsv.gz")) if DOWNLOADS.exists() else []
     sizes = {f: (DOWNLOADS / f).stat().st_size for f in files}
-    return render_template("downloads.html", files=files, sizes=sizes)
+    rel = releases()
+    for r in rel:   # size of the release archive, when it is on disk
+        a = RELEASES / str(r.get("archive", ""))
+        r["size"] = a.stat().st_size if r.get("archive") and a.exists() else None
+    return render_template("downloads.html", files=files, sizes=sizes, releases=rel)
 
 
 @app.route("/downloads/<path:name>")
 def download_file(name):
     return send_from_directory(DOWNLOADS, name, as_attachment=True)
+
+
+@app.route("/releases/<path:name>")
+def release_file(name):
+    return send_from_directory(RELEASES, name, as_attachment=True)
 
 
 @app.route("/about")
@@ -360,7 +419,9 @@ def api_variants():
     direction = "DESC" if a.get("dir") == "desc" else "ASC"
     total = q(f"SELECT COUNT(*) n FROM variants v {w}", args, one=True)["n"]
     rows = q(f"SELECT v.acc, v.id, v.gene, v.snp_pos, v.aa_ref, v.aa_mut, v.pathogenic, v.pathogenic_bin, v.source, "
-             f"v.snp_id, v.snp_rs, v.gnomad_freq, v.am, v.am_class, v.clinsig FROM variants v {w} "
+             f"v.snp_id, v.snp_rs, v.gnomad_freq, v.clinsig, "
+             f"(SELECT group_concat(DISTINCT pp.pfam) FROM pos_pfam pp "
+             f" WHERE pp.acc = v.acc AND pp.pos = v.snp_pos) AS pfam FROM variants v {w} "
              f"ORDER BY {sort} {direction}, v.gene, v.snp_pos LIMIT ? OFFSET ?", args + [length, start])
     return jsonify({"total": total, "rows": [variant_dict(r) for r in rows]})
 

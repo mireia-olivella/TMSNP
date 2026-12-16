@@ -244,3 +244,14 @@ footer a { color: #fff; }
 .card-compact .small { font-size: .75rem; }
 .card-db { border: 2px solid var(--brand); box-shadow: 0 0 0 4px var(--brand-soft), var(--shadow); }
 .card-db h2 { color: var(--brand); }
+
+/* phone: the sub-navigation scrolls sideways */
+.subnav ul { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+.subnav ul::-webkit-scrollbar { display: none; }
+.subnav a { white-space: nowrap; }
+/* full evidence text in the variant tables; identifiers wrap so that the columns fit */
+td.wrap .clamp { display: block; overflow: visible; -webkit-line-clamp: none; overflow-wrap: anywhere; }
+#vtable th, #vtable td { padding-left: 8px; padding-right: 8px; }
+#vtable td.ident { white-space: normal; min-width: 120px; max-width: 150px; overflow-wrap: anywhere; }
+#vtable td.wrap { min-width: 190px; }
+footer .notice { max-width: 1180px; margin: 0 auto; padding: 18px 32px 0; color: #fff; font-weight: 600; }

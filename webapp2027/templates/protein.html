@@ -39,7 +39,7 @@
           <td>{% for t in tms %}{% if t.tm_start <= v.snp_pos <= t.tm_final %}TM{{ loop.index }}{% endif %}{% endfor %}</td>
           <td data-v="{{ v.pathogenic }}">{{ badge(v) }}</td>
           <td><span class="badge b-src">{{ v.source_name }}</span></td>
-          <td class="small">{{ idlink(v) }}{% if v.snp_rs and v.snp_rs == v.snp_rs %} · <a href="https://www.ncbi.nlm.nih.gov/snp/{{ v.snp_rs }}" target="_blank">{{ v.snp_rs }}</a>{% endif %}</td>
+          <td class="small ident">{{ idlink(v) }}{% if v.snp_rs and v.snp_rs == v.snp_rs %} · <a href="https://www.ncbi.nlm.nih.gov/snp/{{ v.snp_rs }}" target="_blank">{{ v.snp_rs }}</a>{% endif %}</td>
           <td class="wrap small"><div class="clamp" title="{{ v.note or v.review or '' }}">{{ evidence(v) }}</div></td>
           <td class="num" data-v="{{ v.am if v.am is not none else -1 }}">{% if v.am is not none %}<span class="badge am-{{ v.am_class }}">{{ '%.3f' % v.am }}</span>{% else %}–{% endif %}</td>
           <td><a class="btn secondary small" href="{{ url_for('predict', protein=p.acc, pos=v.snp_pos, ref=v.aa_ref, mut=v.aa_mut) }}">Analyse</a></td>

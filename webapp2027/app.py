@@ -34,6 +34,7 @@ DOWNLOADS = DB.parent / "downloads"
 MODEL = DB.parent / "tmsnp_model_2026-11.joblib"
 
 app = Flask(__name__)
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 86400   # static files: one day (their addresses carry a version, see below)
 # Behind a reverse proxy under a sub-path (e.g. https://rarevariants.org/TMSNP/): trust one proxy hop for
 # X-Forwarded-For/Proto/Host/Prefix so that url_for() builds links with the sub-path.
 if os.environ.get("TMSNP_BEHIND_PROXY") == "1":
@@ -159,7 +160,24 @@ def variant_dict(r):
 
 @app.context_processor
 def inject():
-    return {"meta": meta(), "ONE2THREE": ONE2THREE}
+    version = MODEL.stem.rsplit("_", 1)[-1] if MODEL.exists() else None
+    return {"meta": meta(), "ONE2THREE": ONE2THREE, "model_version": version}
+
+
+@app.url_defaults
+def static_version(endpoint, values):
+    """Add the modification time to static addresses, so browsers fetch a cached file again only when it changes."""
+    if endpoint == "static" and "filename" in values:
+        f = Path(app.static_folder) / values["filename"]
+        if f.exists():
+            values["v"] = int(f.stat().st_mtime)
+
+
+@app.after_request
+def security_headers(resp):
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    return resp
 
 
 @app.template_filter("sci")

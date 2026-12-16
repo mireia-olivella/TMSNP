@@ -132,3 +132,48 @@ function initServerTable(api, predictUrl, proteinUrl) {
   document.getElementById("dnext").addEventListener("click", () => { st.start += st.length; load(); });
   load();
 }
+
+/* AlphaFold DB model of the protein with the queried residue as a sphere on its C-alpha. The file address comes from the
+   AlphaFold DB API, so it follows the current model version. */
+async function initAlphaFoldViewer(card) {
+  const view = card.querySelector("#af-view"), note = card.querySelector("#af-note");
+  const { acc, ref, mut } = card.dataset, pos = Number(card.dataset.pos);
+  const fail = msg => { view.style.display = "none"; note.textContent = msg; };
+  if (typeof $3Dmol === "undefined") return fail("The 3D viewer could not be loaded.");
+  try {
+    const r = await fetch("https://alphafold.ebi.ac.uk/api/prediction/" + encodeURIComponent(acc));
+    if (r.status === 404) return fail("No AlphaFold model is available for this protein in the AlphaFold Database.");
+    if (!r.ok) throw new Error("API " + r.status);
+    const entry = (await r.json()).find(e => e.modelEntityId === "AF-" + acc + "-F1");
+    if (!entry) return fail("No AlphaFold model is available for this protein in the AlphaFold Database.");
+    const f = await fetch(entry.pdbUrl);
+    if (!f.ok) throw new Error("model " + f.status);
+    const viewer = $3Dmol.createViewer(view, { backgroundColor: "white" });
+    viewer.addModel(await f.text(), "pdb");
+    const plddt = b => b > 90 ? "#0053d6" : b > 70 ? "#65cbf3" : b > 50 ? "#ffdb13" : "#ff7d45";
+    viewer.setStyle({}, { cartoon: { colorfunc: a => plddt(a.b), opacity: 0.8 } });
+    const ca = viewer.selectedAtoms({ resi: pos, atom: "CA" })[0];
+    const THREE = { A: "ALA", R: "ARG", N: "ASN", D: "ASP", C: "CYS", Q: "GLN", E: "GLU", G: "GLY", H: "HIS", I: "ILE",
+      L: "LEU", K: "LYS", M: "MET", F: "PHE", P: "PRO", S: "SER", T: "THR", W: "TRP", Y: "TYR", V: "VAL" };
+    if (!ca || ca.resn !== THREE[ref]) return fail("The AlphaFold model does not match the UniProt sequence at this position, so the residue is not mapped.");
+    // turn the model so that the residue faces the viewer
+    const cas = viewer.selectedAtoms({ atom: "CA" }), mean = k => cas.reduce((t, a) => t + a[k], 0) / cas.length;
+    const c = { x: mean("x"), y: mean("y"), z: mean("z") }, dx = ca.x - c.x, dy = ca.y - c.y, dz = ca.z - c.z;
+    const size = Math.sqrt(cas.reduce((t, a) => t + (a.x - c.x) ** 2 + (a.y - c.y) ** 2 + (a.z - c.z) ** 2, 0) / cas.length);
+    viewer.addStyle({ resi: pos }, { stick: { radius: 0.2 } });
+    viewer.addSphere({ center: { x: ca.x, y: ca.y, z: ca.z }, radius: Math.max(2, size * 0.07), color: "#dc2626" });
+    viewer.addLabel(ref + pos + mut, { position: { x: ca.x, y: ca.y, z: ca.z }, alignment: "bottomLeft", screenOffset: { x: 22, y: 22 },
+      fontSize: 14, fontColor: "white", backgroundColor: "#0f172a", backgroundOpacity: 0.85, inFront: true });
+    viewer.zoomTo();
+    viewer.rotate(-Math.atan2(dx, dz) * 180 / Math.PI, "y");
+    viewer.rotate(Math.atan2(dy, Math.hypot(dx, dz)) * 180 / Math.PI, "x");
+    viewer.zoom(1.3);
+    viewer.render();
+    note.innerHTML = 'Drag to rotate, scroll to zoom. Coloured by confidence (pLDDT): <b style="color:#0053d6">&gt;90</b>, ' +
+      '<b style="color:#2a9fcf">70–90</b>, <b style="color:#b38f00">50–70</b>, <b style="color:#ff7d45">&lt;50</b>. Source: ' +
+      '<a href="https://alphafold.ebi.ac.uk/entry/' + encodeURIComponent(acc) + '" target="_blank" rel="noopener">AlphaFold Database</a>, model v' + Number(entry.latestVersion) + ".";
+  } catch (e) {
+    console.error(e);
+    fail("The AlphaFold model could not be loaded.");
+  }
+}

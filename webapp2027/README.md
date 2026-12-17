@@ -23,8 +23,6 @@ every `build_db.py`, which recreates the database and so drops the Pfam family n
 
 ## Build and run
 
-Paths and commands are relative to the `TMSNP/` folder of this repository: run them from there.
-
 ```bash
 # 1. database (streams AlphaMissense for the benchmark table, ~10 min; respects the memory limits of the project)
 (ulimit -v 3000000; nice -n 10 .venv/bin/python webapp2027/build_db.py results_2026-11 \

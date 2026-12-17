@@ -73,7 +73,7 @@
 <script>
   const TMS = {{ tms|tojson }}, VS = {{ vs|tojson }}, SEQ = {{ p.sequence|tojson }};
   const openVariant = v => location.href = "{{ url_for('predict') }}?protein={{ p.acc }}&pos=" + v.snp_pos + "&ref=" + v.aa_ref + "&mut=" + v.aa_mut;
-  // a position with labelled variants opens one with the label that colours it; an unlabelled one opens the query form, prefilled
+  // a position with labelled variants opens one with the label that colours it; an unlabelled one opens the query form
   const openPos = (pos, vars) => vars && vars.length ? openVariant(vars.find(v => v.pathogenic === worstLabel(vars)))
     : location.href = "{{ url_for('predict') }}?protein={{ p.acc }}&pos=" + pos + "&ref=" + (SEQ[pos - 1] || "");
   drawTopologyCompact(document.getElementById('topo'), {{ p.length }}, TMS, VS, openVariant);

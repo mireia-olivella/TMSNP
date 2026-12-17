@@ -82,7 +82,7 @@ def current_release():
 
 @app.context_processor
 def model_version():
-    """Version of the model that produced the scores (year-month in its file name), for the footer."""
+    """Version of the model that produced the scores, from its file name, for the footer."""
     return {"model_version": MODEL.stem.rsplit("_", 1)[-1] if MODEL.exists() else None}
 
 
@@ -272,8 +272,14 @@ def predict():
     form = {k: request.args.get(k, "").strip() for k in ("protein", "pos", "ref", "mut")}
     if not any(form.values()):
         return render_template("predict_form.html", form=form, errors=[])
-    errors = []
     p = find_protein(form["protein"])
+    # a position clicked on the protein page arrives without a mutated residue: ask for it, do not report an error
+    if p is not None and form["pos"].isdigit() and form["ref"] and not form["mut"] \
+            and int(form["pos"]) <= p["length"] and p["sequence"][int(form["pos"]) - 1] == to_one(form["ref"]):
+        return render_template("predict_form.html", form=form, errors=[], p=p,
+                               hint=f"Position {form['pos']} of {p['gene'] or p['entry_name']} is "
+                                    f"{ONE2THREE[to_one(form['ref'])]}. Choose the mutated residue to analyse it.")
+    errors = []
     ref, mut = to_one(form["ref"]), to_one(form["mut"])
     pos = int(form["pos"]) if form["pos"].isdigit() else None
     if not all(form.values()):
@@ -371,7 +377,9 @@ def downloads():
     for r in rel:   # size of the release archive, when it is on disk
         a = RELEASES / str(r.get("archive", ""))
         r["size"] = a.stat().st_size if r.get("archive") and a.exists() else None
-    return render_template("downloads.html", files=files, sizes=sizes, releases=rel)
+    # the 2027 repository is private until it is published; set TMSNP_REPO_URL to show the link
+    return render_template("downloads.html", files=files, sizes=sizes, releases=rel,
+                           repo_url=os.environ.get("TMSNP_REPO_URL"))
 
 
 @app.route("/downloads/<path:name>")

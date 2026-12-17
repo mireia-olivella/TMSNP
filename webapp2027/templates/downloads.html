@@ -48,7 +48,8 @@
 <div class="card">
   <h2>Code</h2>
   <p class="lead">Pipeline (UniProt, ClinVar, gnomAD, Pfam features, benchmarks) and this web application.</p>
-  <a class="btn secondary" href="https://github.com/acordomi/TMSNP2027">Project repository</a>
-  <span class="small muted" style="margin-left:10px"><a href="https://github.com/adriangarciarecio/TMSNP">Original 2019 code</a></span>
+  {% if repo_url %}<a class="btn secondary" href="{{ repo_url }}">Project repository</a>{% else %}
+  <p class="small muted" style="margin-bottom:8px">The code of this update is not published yet; it will be linked here with the first public release.</p>{% endif %}
+  <span class="small muted"><a href="https://github.com/adriangarciarecio/TMSNP">Original 2019 code</a></span>
 </div>
 {% endblock %}

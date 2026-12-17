@@ -4,6 +4,7 @@
 <div class="card">
   <h2>Missense variant in a transmembrane helix</h2>
   <p class="lead">Protein, position in the UniProt canonical isoform, reference and mutated residue (one- or three-letter code).</p>
+  {% if hint %}<div class="alert info">{{ hint }}</div>{% endif %}
   {% if errors %}<div class="alert error"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
   {% include "_query_form.html" %}
   {% if p %}<p class="small muted" style="margin-top:14px">See the <a href="{{ url_for('protein', acc=p.acc) }}">TM topology and variants of {{ p.gene or p.entry_name }}</a>.</p>{% endif %}

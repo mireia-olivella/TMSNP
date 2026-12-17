@@ -113,10 +113,11 @@ function drawTopologyCompact(svg, length, tms, variants, onClick, compact) {
 function worstLabel(vs) { return [1, 2, 0].find(k => vs.some(v => v.pathogenic === k)); }
 
 /* ------------------------------------------------- snake plot
-   One column of residues per TM helix, snaking as in the classic GPCR diagrams. Each helix is oriented by
-   the UniProt topology (cyto_first), with the cytoplasmic side at the bottom; if any helix has no topology
-   annotation, all are drawn from the N-terminal end down and the sides are not labelled. Loops and the
-   terminal tails are not drawn. A residue is coloured by the labelled variants it carries. */
+   One column of residues per TM helix, snaking as in the classic GPCR diagrams. Each helix is drawn
+   in the direction UniProt gives it, so that the cytoplasmic side is always at the bottom; where the
+   topology is not annotated, every helix runs from its N-terminal end downwards and the plot says so.
+   Loops and the terminal tails are not drawn: this is a TM database. A residue is coloured by the
+   labelled variants it carries. */
 function drawSnake(svg, seq, tms, variants, onClick) {
   const perRow = 4, r = 10.5, dx = 23, dy = 20, top = 52, colW = 118, left = 30;
   const byPos = {};
@@ -130,7 +131,8 @@ function drawSnake(svg, seq, tms, variants, onClick) {
   // membrane band
   svgEl("rect", { x: 0, y: top - 14, width: W, height: rows * dy + 16, fill: "var(--mem,#f1f5f9)", rx: 8 }, svg);
   const side = (y, t) => svgEl("text", { x: 6, y, style: "fill:var(--muted,#64748b);font-size:11px" }, svg).textContent = t;
-  side(12, known ? "Non-cytoplasmic side" : "Membrane orientation not annotated in UniProt: helices drawn from the N-terminal end down");
+  side(12, known ? "Non-cytoplasmic side"
+                 : "Membrane orientation not annotated in UniProt: helices drawn from the N-terminal end down");
   if (known) side(H - 8, "Cytoplasmic side");
   tms.forEach((t, i) => {
     const x0 = left + i * colW, down = !known || !t.cyto_first;   // true: the N-terminal end is at the top
@@ -206,7 +208,8 @@ async function initAlphaFoldVariants(card, variants, onClick) {
     v.zoomTo();
     v.render();
     const hint = `AlphaFold model (${meta[0].modelEntityId || ""} ${meta[0].latestVersion ? "v" + meta[0].latestVersion : ""}). `
-      + "Red: positions with pathogenic variants. Orange: likely pathogenic. Blue: non-pathogenic. Click a sphere to open the position.";
+      + "Red: positions with pathogenic variants. Orange: likely pathogenic. Blue: non-pathogenic. "
+      + "Click a sphere to open the position.";
     say(hint);
   } catch (e) {
     say("The AlphaFold model could not be loaded.");
